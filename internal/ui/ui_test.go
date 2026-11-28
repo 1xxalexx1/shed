@@ -9,6 +9,7 @@ import (
 
 	"github.com/1xxalexx1/shed/internal/engine"
 	"github.com/1xxalexx1/shed/internal/project"
+	"github.com/1xxalexx1/shed/internal/seq"
 )
 
 func testModel(t *testing.T, w, h int) Model {
@@ -60,5 +61,96 @@ func TestKeysReachEngine(t *testing.T) {
 	m.eng.Process(l, r) // drains the queue on this goroutine
 	if !m.eng.Playing() || !m.song.Tracks[0].Mute {
 		t.Fatal("commands were not applied by the engine")
+	}
+}
+
+func press(m Model, keys ...string) Model {
+	for _, k := range keys {
+		var msg tea.KeyMsg
+		switch k {
+		case "enter":
+			msg = tea.KeyMsg{Type: tea.KeyEnter}
+		case "tab":
+			msg = tea.KeyMsg{Type: tea.KeyTab}
+		case "esc":
+			msg = tea.KeyMsg{Type: tea.KeyEsc}
+		default:
+			msg = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}
+		}
+		nm, _ := m.Update(msg)
+		m = nm.(Model)
+	}
+	return m
+}
+
+func TestEditorLayoutFits(t *testing.T) {
+	for _, sz := range [][2]int{{100, 30}, {140, 40}} {
+		m := press(testModel(t, sz[0], sz[1]), "e")
+		if m.focus != focusEditor || m.roll.pattern != "bass1" {
+			t.Fatalf("editor not open on bass1: %+v", m.roll)
+		}
+		lines := strings.Split(m.View(), "\n")
+		if len(lines) != sz[1] {
+			t.Errorf("%dx%d: %d lines", sz[0], sz[1], len(lines))
+		}
+		for i, l := range lines {
+			if w := lipgloss.Width(l); w != sz[0] {
+				t.Errorf("%dx%d: line %d is %d wide", sz[0], sz[1], i, w)
+			}
+		}
+	}
+}
+
+func TestEditorInsertReachesEngine(t *testing.T) {
+	m := press(testModel(t, 140, 40), "e")
+	before := len(m.proj.Patterns["bass1"].Notes)
+	// Move off existing notes: cursor at tick 0 sits on A2; go up to an empty pitch.
+	m.roll.pitch = 90
+	m = press(m, "l", "enter")
+	pat := m.proj.Patterns["bass1"]
+	if len(pat.Notes) != before+1 {
+		t.Fatalf("notes %d -> %d", before, len(pat.Notes))
+	}
+	n := pat.Notes[len(pat.Notes)-1]
+	if n.Pitch != 90 || n.Tick != seq.PPQ/4 || n.Len != seq.PPQ/4 {
+		t.Fatalf("inserted %+v", n)
+	}
+	m = press(m, ".", ".", "]")
+	n = pat.Notes[len(pat.Notes)-1]
+	if n.Len != 3*seq.PPQ/4 || n.Vel != 110 {
+		t.Fatalf("after edits %+v", n)
+	}
+	l, r := make([]float32, 64), make([]float32, 64)
+	m.eng.Process(l, r)
+	found := false
+	for _, ev := range m.song.Tracks[0].Events {
+		if ev.Pitch == 90 && ev.Kind == seq.NoteOn {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("engine events not updated after edit")
+	}
+	m = press(m, "x")
+	if len(pat.Notes) != before {
+		t.Fatal("x did not delete")
+	}
+	if !m.dirty {
+		t.Fatal("edits did not mark project dirty")
+	}
+}
+
+func TestTabAndEsc(t *testing.T) {
+	m := press(testModel(t, 140, 40), "tab")
+	if m.focus != focusEditor {
+		t.Fatal("tab did not open editor")
+	}
+	m = press(m, "tab")
+	if m.focus != focusArrange || !m.roll.open {
+		t.Fatal("tab did not return to arrange")
+	}
+	m = press(m, "esc")
+	if m.roll.open {
+		t.Fatal("esc did not close editor")
 	}
 }

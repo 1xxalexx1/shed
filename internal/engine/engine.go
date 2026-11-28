@@ -162,6 +162,22 @@ func (e *Engine) seek(frame int64) {
 	}
 }
 
+// SetEvents replaces a track's events after an edit, releasing that track's
+// held notes (so deleted notes cannot hang) and re-indexing it at the current
+// playhead. Audio thread only.
+func (e *Engine) SetEvents(t *Track, ev []seq.Event) {
+	t.Inst.AllOff()
+	t.Events = ev
+	if e.song == nil {
+		return
+	}
+	i := seq.SearchTick(ev, e.song.Timing.FrameToTick(e.pos))
+	for i < len(ev) && e.song.Timing.TickToFrame(ev[i].Tick) < e.pos {
+		i++
+	}
+	t.idx = i
+}
+
 // Process renders len(l) frames into l and r (overwriting them).
 func (e *Engine) Process(l, r []float32) {
 	for {

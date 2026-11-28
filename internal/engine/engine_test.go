@@ -167,3 +167,26 @@ func TestQueue(t *testing.T) {
 		t.Fatalf("ran %d commands", ran)
 	}
 }
+
+func TestSetEventsReindexes(t *testing.T) {
+	p := &probe{}
+	s := song(p, seq.Note{Tick: 0, Len: seq.PPQ / 2, Pitch: 60, Vel: 100})
+	e := New(sr, s)
+	e.Play()
+	l, r := make([]float32, 1200), make([]float32, 1200)
+	for i := 0; i < 20; i++ { // to frame 24000 = tick 960
+		e.Process(l, r)
+	}
+	pat := &seq.Pattern{Len: seq.PPQ * 4, Notes: []seq.Note{
+		{Tick: 0, Len: 10, Pitch: 40, Vel: 1},             // behind the playhead: skipped
+		{Tick: seq.PPQ * 2, Len: 10, Pitch: 72, Vel: 100}, // ahead: plays
+	}}
+	e.SetEvents(s.Tracks[0], seq.Compile([]seq.Clip{{Len: seq.PPQ * 4, Pattern: pat}}))
+	for i := 0; i < 40; i++ {
+		e.Process(l, r)
+	}
+	got := fmt.Sprint(p.hits)
+	if got != "[on 60 @0 off 60 @12000 on 72 @48000 off 72 @48250]" {
+		t.Fatalf("hits = %s", got)
+	}
+}

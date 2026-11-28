@@ -315,6 +315,16 @@ func writeAtomic(path string, data []byte) error {
 	return os.Rename(tmp.Name(), path)
 }
 
+// CompileTrack flattens track i's clips into engine events.
+func (p *Project) CompileTrack(i int) []seq.Event {
+	t := p.Tracks[i]
+	clips := make([]seq.Clip, 0, len(t.Clips))
+	for _, c := range t.Clips {
+		clips = append(clips, seq.Clip{Start: c.Start, Len: c.Length, Pattern: p.Patterns[c.Pattern]})
+	}
+	return seq.Compile(clips)
+}
+
 // BuildSong compiles the project into an engine song at sample rate sr.
 func (p *Project) BuildSong(sr float64) (*engine.Song, error) {
 	s := &engine.Song{
@@ -324,16 +334,12 @@ func (p *Project) BuildSong(sr float64) (*engine.Song, error) {
 		LoopStart: p.Loop.Start,
 		LoopEnd:   p.Loop.End,
 	}
-	for _, t := range p.Tracks {
+	for i, t := range p.Tracks {
 		params, err := t.Pluck.Params()
 		if err != nil {
 			return nil, fmt.Errorf("track %q: %w", t.Name, err)
 		}
-		clips := make([]seq.Clip, 0, len(t.Clips))
-		for _, c := range t.Clips {
-			clips = append(clips, seq.Clip{Start: c.Start, Len: c.Length, Pattern: p.Patterns[c.Pattern]})
-		}
-		tr := engine.NewTrack(inst.NewPluck(sr, params), seq.Compile(clips))
+		tr := engine.NewTrack(inst.NewPluck(sr, params), p.CompileTrack(i))
 		tr.Gain = dsp.DbToGain(t.VolumeDB)
 		tr.Pan, tr.Mute, tr.Solo = t.Pan, t.Mute, t.Solo
 		s.Tracks = append(s.Tracks, tr)

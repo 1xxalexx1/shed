@@ -20,6 +20,13 @@ const (
 	listW      = 22 // track list column width, excluding the divider
 )
 
+type focus int
+
+const (
+	focusArrange focus = iota
+	focusEditor
+)
+
 type tickMsg time.Time
 
 func tick() tea.Cmd {
@@ -43,6 +50,8 @@ type Model struct {
 	dirty   bool
 	playing bool
 	pos     int64 // frames
+	focus   focus
+	roll    roll
 }
 
 // New builds the UI for a loaded project and a running engine playing song.
@@ -81,6 +90,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// headTick is the playhead in ticks.
+func (m Model) headTick() int64 { return m.song.Timing.FrameToTick(m.pos) }
+
 func (m *Model) send(c engine.Command) {
 	if !m.eng.Send(c) {
 		m.status = "Audio engine is busy. Try again."
@@ -88,7 +100,34 @@ func (m *Model) send(c engine.Command) {
 }
 
 func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch k.String() {
+	ks := k.String()
+	switch ks {
+	case "tab":
+		if m.focus == focusEditor {
+			m.focus = focusArrange
+		} else if m.roll.open && m.roll.track == m.sel {
+			m.focus = focusEditor
+		} else {
+			m.openEditor()
+		}
+		return m, nil
+	case "e":
+		if m.focus == focusArrange {
+			m.openEditor()
+			return m, nil
+		}
+	case "esc":
+		if m.focus == focusEditor {
+			m.focus = focusArrange
+		} else {
+			m.roll.open = false
+		}
+		return m, nil
+	}
+	if m.focus == focusEditor && m.rollKey(ks) {
+		return m, nil
+	}
+	switch ks {
 	case "ctrl+c", "q":
 		m.send(func(e *engine.Engine) { e.Stop() })
 		return m, tea.Quit
@@ -182,9 +221,22 @@ func (m Model) View() string {
 	}
 	top := m.topBar()
 	bottom := m.statusBar()
-	bodyH := m.h - lipgloss.Height(top) - lipgloss.Height(bottom) - 2 // borders
-	body := sFocused.Width(m.w - 2).Height(bodyH).Render(m.arrange(bodyH))
-	return lipgloss.JoinVertical(lipgloss.Left, top, body, bottom)
+	bodyH := m.h - lipgloss.Height(top) - lipgloss.Height(bottom)
+	box := func(focused bool) lipgloss.Style {
+		if focused {
+			return sFocused
+		}
+		return sBlurred
+	}
+	if !m.roll.open {
+		body := box(true).Width(m.w - 2).Height(bodyH - 2).Render(m.arrange(bodyH - 2))
+		return lipgloss.JoinVertical(lipgloss.Left, top, body, bottom)
+	}
+	arrH := min(max(len(m.proj.Tracks)+2, 4), (bodyH-2)/3)
+	edH := bodyH - arrH - 4
+	arr := box(m.focus == focusArrange).Width(m.w - 2).Height(arrH).Render(m.arrange(arrH))
+	ed := box(m.focus == focusEditor).Width(m.w - 2).Height(edH).Render(m.rollView(m.w-2, edH))
+	return lipgloss.JoinVertical(lipgloss.Left, top, arr, ed, bottom)
 }
 
 func (m Model) topBar() string {
@@ -209,7 +261,10 @@ func (m Model) topBar() string {
 }
 
 func (m Model) statusBar() string {
-	keys := []string{"space", "play", "0", "start", "j/k", "track", "h/l", "scroll", "-/=", "zoom", "m/s", "mute/solo", "L", "loop", "^s", "save", "q", "quit"}
+	keys := []string{"space", "play", "e", "edit", "j/k", "track", "h/l", "scroll", "-/=", "zoom", "m/s", "mute/solo", "L", "loop", "0", "start", "^s", "save", "q", "quit"}
+	if m.focus == focusEditor {
+		keys = []string{"space", "play", "enter", "note", "x", "delete", ",/.", "length", "[/]", "velocity", "HJKL", "move", "-/=", "grid", "tab", "tracks", "^s", "save"}
+	}
 	right := sText.Render(trunc(m.status, m.w/2)) + " "
 	room := m.w - lipgloss.Width(right) - 2
 	left := " "

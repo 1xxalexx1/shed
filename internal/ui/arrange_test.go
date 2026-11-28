@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/1xxalexx1/shed/internal/seq"
@@ -114,5 +115,23 @@ func TestTrackCommands(t *testing.T) {
 	}
 	if err := m.proj.Save(m.dir); err != nil {
 		t.Fatalf("save after edits: %v", err)
+	}
+}
+
+func TestManyTracksKeepSelectionVisible(t *testing.T) {
+	m := testModel(t, 100, 30)
+	for i := 0; i < 10; i++ {
+		m, _ = typeCmd(m, "track add synth Extra")
+	}
+	m, _ = typeCmd(m, "track rename Last")
+	m = press(m, "enter", "tab") // editor open, focus back on tracks
+	if m.edKind == edNone {
+		t.Fatal("editor not open")
+	}
+	if v := m.View(); !strings.Contains(v, "Last") {
+		t.Fatal("selected track scrolled out of view")
+	}
+	if n := len(strings.Split(m.View(), "\n")); n != 30 {
+		t.Fatalf("%d lines", n)
 	}
 }

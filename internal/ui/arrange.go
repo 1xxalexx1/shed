@@ -42,7 +42,12 @@ func (m Model) arrange(h int) string {
 	}
 	rows = append(rows, sTitle.Render(pad("TRACKS", listW))+sMuted.Render("│")+sMuted.Render(trunc(ruler.String(), tw)))
 
+	// Show a window of tracks that keeps the selection visible.
+	first := max(0, m.sel-(h-2))
 	for i, t := range m.proj.Tracks {
+		if i < first || len(rows) >= h {
+			continue
+		}
 		tc := trackColors[i%len(trackColors)]
 		name := fmt.Sprintf("%d %-9s", i+1, trunc(t.Name, 9))
 		ms := sMuted.Render("M")

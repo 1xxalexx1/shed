@@ -57,53 +57,11 @@ type Track struct {
 	Mute     bool     `toml:"mute"`
 	Solo     bool     `toml:"solo"`
 	Pluck    *Pluck   `toml:"pluck,omitempty"`
+	Pad      *Pad     `toml:"pad,omitempty"`
+	FM       *FM      `toml:"fm,omitempty"`
 	Kit      *Kit     `toml:"kit,omitempty"`
 	Effects  []Effect `toml:"effects,omitempty"`
 	Clips    []Clip   `toml:"clips"`
-}
-
-// NewTrack returns a track of the given type ("synth" or "drums") with
-// default instrument settings.
-func NewTrack(typ, name string) (Track, error) {
-	t := Track{Name: name, Type: typ}
-	switch typ {
-	case "synth":
-		t.Inst = "pluck"
-	case "drums":
-		t.Inst = "kit"
-	default:
-		return t, fmt.Errorf("unknown track type %q (use synth or drums)", typ)
-	}
-	t.fillDefaults()
-	return t, nil
-}
-
-func (t *Track) fillDefaults() {
-	if t.Inst == "pluck" && t.Pluck == nil {
-		t.Pluck = PluckToDisk(inst.DefaultPluck())
-	}
-	if t.Inst == "kit" && t.Kit == nil {
-		t.Kit = KitToDisk(inst.DefaultKit())
-	}
-}
-
-// NewInstrument builds the track's instrument at sample rate sr.
-func (t *Track) NewInstrument(sr float64) (inst.Instrument, error) {
-	switch t.Inst {
-	case "pluck":
-		pp, err := t.Pluck.Params()
-		if err != nil {
-			return nil, err
-		}
-		return inst.NewPluck(sr, pp), nil
-	case "kit":
-		kp, err := t.Kit.Params()
-		if err != nil {
-			return nil, err
-		}
-		return inst.NewKit(sr, kp), nil
-	}
-	return nil, fmt.Errorf("unknown instrument %q", t.Inst)
 }
 
 // Clip places a pattern on the timeline (ticks).
@@ -199,9 +157,14 @@ func (p *Project) Validate() error {
 		}
 		switch {
 		case t.Type == "synth" && t.Inst == "pluck" && t.Pluck != nil:
+		case t.Type == "synth" && t.Inst == "pad" && t.Pad != nil:
+		case t.Type == "synth" && t.Inst == "fm" && t.FM != nil:
 		case t.Type == "drums" && t.Inst == "kit" && t.Kit != nil:
 		default:
-			return fmt.Errorf("track %d %q: unsupported %s/%s track (this build has synth/pluck and drums/kit)", i+1, t.Name, t.Type, t.Inst)
+			return fmt.Errorf("track %d %q: unsupported %s/%s track (this build has synth with pluck, pad, or fm, and drums with kit)", i+1, t.Name, t.Type, t.Inst)
+		}
+		if _, err := t.RuntimeParams(); err != nil {
+			return fmt.Errorf("track %d %q: %w", i+1, t.Name, err)
 		}
 		for _, c := range t.Clips {
 			if _, ok := p.Patterns[c.Pattern]; !ok {

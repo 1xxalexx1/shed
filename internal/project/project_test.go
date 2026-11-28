@@ -1,6 +1,7 @@
 package project
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -196,5 +197,82 @@ func TestEffectsRoundTripAndValidate(t *testing.T) {
 	bad.Tracks[0].Effects = []Effect{d, d, d, d, d}
 	if err := bad.Validate(); err == nil {
 		t.Fatal("accepted 5 inserts")
+	}
+}
+
+func TestPadAndFMTracksRoundTrip(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "synths.shed")
+	p := NewStarter("synths")
+	pad, _ := NewTrack("pad", "Pad")
+	fm, _ := NewTrack("fm", "Bell")
+	p.Tracks = append(p.Tracks, pad, fm)
+	if err := p.Save(dir); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(filepath.Join(dir, "project.toml"))
+	if !strings.Contains(string(b), "[tracks.pad]") || !strings.Contains(string(b), "unison_spread_cents") || !strings.Contains(string(b), "cutoff_hz") {
+		t.Fatalf("pad not written flat:\n%s", b)
+	}
+	q, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(p.Tracks, q.Tracks) {
+		t.Fatalf("tracks differ after round trip")
+	}
+	if _, err := q.BuildSong(48000); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestInstrumentParamsAndPresets(t *testing.T) {
+	for _, name := range Instruments {
+		tr, err := NewTrack(name, "x")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ps := tr.Params()
+		if len(ps) < 5 {
+			t.Fatalf("%s: only %d params", name, len(ps))
+		}
+		for _, p := range ps {
+			v := p.Get()
+			if v < p.Min || v > p.Max {
+				t.Errorf("%s %s: default %v outside %v..%v", name, p.Label, v, p.Min, p.Max)
+			}
+			for _, x := range []float64{p.Min, p.Max} {
+				p.Set(x)
+				if got := p.Get(); math.Abs(got-x) > 1e-9 {
+					t.Errorf("%s %s: set %v got %v", name, p.Label, x, got)
+				}
+				if _, err := tr.NewInstrument(48000); err != nil {
+					t.Errorf("%s %s=%v: %v", name, p.Label, x, err)
+				}
+			}
+			p.Set(v)
+		}
+		pre := Presets(name)
+		if len(pre) < 3 {
+			t.Fatalf("%s: %d presets", name, len(pre))
+		}
+		for _, pr := range pre {
+			pr.Apply(&tr)
+			if _, err := tr.NewInstrument(48000); err != nil {
+				t.Errorf("%s preset %s: %v", name, pr.Name, err)
+			}
+		}
+	}
+}
+
+func TestSetInstrument(t *testing.T) {
+	p := NewStarter("x")
+	if err := p.Tracks[1].SetInstrument("fm"); err != nil {
+		t.Fatal(err)
+	}
+	if p.Tracks[1].FM == nil || p.Tracks[1].Pluck != nil || p.Validate() != nil {
+		t.Fatal("instrument swap left bad state")
+	}
+	if err := p.Tracks[0].SetInstrument("pad"); err == nil {
+		t.Fatal("drum track switched to pad")
 	}
 }

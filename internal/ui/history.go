@@ -79,6 +79,10 @@ func instMatches(in inst.Instrument, name string) bool {
 	switch in.(type) {
 	case *inst.Pluck:
 		return name == "pluck"
+	case *inst.Pad:
+		return name == "pad"
+	case *inst.FM:
+		return name == "fm"
 	case *inst.Kit:
 		return name == "kit"
 	}
@@ -91,8 +95,7 @@ type trackUpdate struct {
 	ev         []seq.Event
 	gain, pan  float64
 	mute, solo bool
-	pluck      *inst.PluckParams
-	kit        *inst.KitParams
+	params     any // runtime instrument params, see project.Track.RuntimeParams
 	fx         fxSync
 }
 
@@ -150,15 +153,8 @@ func (m *Model) trackUpdate(i int) trackUpdate {
 	u := trackUpdate{tr: m.song.Tracks[i], ev: m.proj.CompileTrack(i),
 		gain: dsp.DbToGain(t.VolumeDB), pan: t.Pan, mute: t.Mute, solo: t.Solo}
 	u.fx = m.fxSyncFor(u.tr, t.Effects)
-	if t.Pluck != nil {
-		if pp, err := t.Pluck.Params(); err == nil {
-			u.pluck = &pp
-		}
-	}
-	if t.Kit != nil {
-		if kp, err := t.Kit.Params(); err == nil {
-			u.kit = &kp
-		}
+	if rp, err := t.RuntimeParams(); err == nil {
+		u.params = rp
 	}
 	return u
 }
@@ -167,15 +163,8 @@ func (u *trackUpdate) apply(e *engine.Engine) {
 	e.SetEvents(u.tr, u.ev)
 	u.tr.Gain, u.tr.Pan, u.tr.Mute, u.tr.Solo = u.gain, u.pan, u.mute, u.solo
 	u.fx.apply(&u.tr.Inserts)
-	switch in := u.tr.Inst.(type) {
-	case *inst.Pluck:
-		if u.pluck != nil {
-			in.P = *u.pluck
-		}
-	case *inst.Kit:
-		if u.kit != nil {
-			in.P = *u.kit
-		}
+	if u.params != nil {
+		inst.ApplyParams(u.tr.Inst, u.params)
 	}
 }
 

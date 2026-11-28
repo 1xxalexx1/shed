@@ -230,18 +230,21 @@ func (m *Model) rebuildSong(tracks []*engine.Track) {
 
 func (m *Model) trackCommand(args []string) {
 	if len(args) == 0 {
-		m.status = "Usage: :track add synth|drums [name], :track rm, :track rename NAME"
+		m.status = "Usage: :track add pluck|pad|fm|drums [name], :track rm, :track rename NAME"
 		return
 	}
 	switch args[0] {
 	case "add":
 		if len(args) < 2 {
-			m.status = "Usage: :track add synth|drums [name]"
+			m.status = "Usage: :track add pluck|pad|fm|drums [name]"
 			return
 		}
 		name := strings.Join(args[2:], " ")
 		if name == "" {
-			name = map[string]string{"synth": "Synth", "drums": "Drums"}[args[1]]
+			name = map[string]string{"synth": "Synth", "pluck": "Pluck", "pad": "Pad", "fm": "FM", "drums": "Drums", "kit": "Drums"}[args[1]]
+			if name == "" {
+				name = "Track"
+			}
 		}
 		t, err := project.NewTrack(args[1], name)
 		if err != nil {

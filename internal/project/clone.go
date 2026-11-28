@@ -14,6 +14,14 @@ func (p *Project) Clone() *Project {
 			v := *t.Pluck
 			t.Pluck = &v
 		}
+		if t.Pad != nil {
+			v := *t.Pad
+			t.Pad = &v
+		}
+		if t.FM != nil {
+			v := *t.FM
+			t.FM = &v
+		}
 		if t.Kit != nil {
 			v := *t.Kit
 			t.Kit = &v

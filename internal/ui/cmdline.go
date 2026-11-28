@@ -106,6 +106,12 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 		return m.export(f[1:])
 	case "track":
 		m.trackCommand(f[1:])
+	case "inst":
+		if len(f) != 2 {
+			m.status = "Usage: :inst pluck|pad|fm"
+			break
+		}
+		m.setInstrument(f[1])
 	case "undo", "u":
 		m.undo()
 	case "redo":

@@ -14,3 +14,27 @@ type Instrument interface {
 
 // MaxVoices is the per-instrument polyphony.
 const MaxVoices = 16
+
+// ApplyParams sets a live instrument's parameters from a runtime params
+// struct of the matching type. Safe on the audio thread: it only copies.
+// Mismatched types are ignored.
+func ApplyParams(in Instrument, p any) {
+	switch in := in.(type) {
+	case *Pluck:
+		if v, ok := p.(PluckParams); ok {
+			in.P = v
+		}
+	case *Pad:
+		if v, ok := p.(PadParams); ok {
+			in.P = v
+		}
+	case *FM:
+		if v, ok := p.(FMParams); ok {
+			in.P = v
+		}
+	case *Kit:
+		if v, ok := p.(KitParams); ok {
+			in.P = v
+		}
+	}
+}

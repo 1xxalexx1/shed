@@ -35,6 +35,7 @@ const (
 	edRoll
 	edDrums
 	edMixer
+	edInst
 )
 
 type tickMsg time.Time
@@ -66,6 +67,7 @@ type Model struct {
 	roll    roll
 	drum    drumGrid
 	mix     mixer
+	ip      instPanel
 	typing  bool
 	octave  int
 	typeVel int
@@ -192,6 +194,9 @@ func (m *Model) edTrack() int {
 	if m.edKind == edMixer {
 		return -1
 	}
+	if m.edKind == edInst {
+		return m.ip.track
+	}
 	if m.edKind == edDrums {
 		return m.drum.track
 	}
@@ -214,6 +219,8 @@ func (m *Model) editorView(w, h int) string {
 		return m.drumView(w, h)
 	case edMixer:
 		return m.mixView(w, h)
+	case edInst:
+		return m.instView(w, h)
 	}
 	return m.rollView(w, h)
 }
@@ -259,6 +266,11 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.openMixer()
 			return m, nil
 		}
+	case "I":
+		if m.focus == focusArrange {
+			m.openInstPanel()
+			return m, nil
+		}
 	case "esc":
 		if m.focus == focusEditor && m.edKind == edMixer && m.mix.mode != mixStrips {
 			m.mix.mode = mixStrips
@@ -270,6 +282,11 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.edKind = edNone
 		}
 		return m, nil
+	}
+	if m.focus == focusEditor && m.edKind == edInst {
+		if cmd, ok := m.instKey(ks); ok {
+			return m, cmd
+		}
 	}
 	if m.focus == focusEditor && m.editorKey(ks) {
 		return m, nil
@@ -414,7 +431,9 @@ func (m Model) topBar() string {
 
 func (m Model) statusBar() string {
 	keys := []string{"space", "play", "enter", "edit", "n", "new", "d", "dup", "x", "del", "t", "split", ",/.", "size", "</>", "move", "[/]", "loop", "o", "loop on", "m/s", "mute/solo", ":", "cmd", "q", "quit"}
-	if m.focus == focusEditor && m.edKind == edMixer {
+	if m.focus == focusEditor && m.edKind == edInst {
+		keys = []string{"j/k", "param", "h/l", "adjust", "H/L", "x10", "p", "presets", "a", "audition", "K", "typing", "tab", "tracks", "^z", "undo"}
+	} else if m.focus == focusEditor && m.edKind == edMixer {
 		keys = []string{"h/l", "strip", "j/k", "row", "[/]", "adjust", "{/}", "more", "enter", "fx", "x", "remove fx", "m/s", "mute/solo", "tab", "tracks"}
 	} else if m.focus == focusEditor && m.edKind == edDrums {
 		keys = []string{"space", "play", "enter", "step", "[/]", "velocity", "{/}", "swing", ",/.", "steps", "M", "row mute", "tab", "tracks", "^s", "save"}

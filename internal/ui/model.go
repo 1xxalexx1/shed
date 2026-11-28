@@ -69,6 +69,7 @@ type Model struct {
 	mix     mixer
 	ip      instPanel
 	typing  bool
+	help    bool
 	octave  int
 	typeVel int
 	hist    history
@@ -236,6 +237,16 @@ func (m *Model) send(c engine.Command) {
 
 func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	ks := k.String()
+	if m.help {
+		if ks == "?" || ks == "esc" {
+			m.help = false
+		}
+		return m, nil
+	}
+	if ks == "?" {
+		m.help = true
+		return m, nil
+	}
 	if m.typing {
 		if cmd, ok := m.typingKey(ks); ok {
 			return m, cmd
@@ -393,6 +404,10 @@ func (m Model) View() string {
 		}
 		return sBlurred
 	}
+	if m.help {
+		body := box(true).Width(m.w - 2).Height(bodyH - 2).Render(m.helpView(m.w-2, bodyH-2))
+		return lipgloss.JoinVertical(lipgloss.Left, top, body, bottom)
+	}
 	if m.edKind == edNone {
 		body := box(true).Width(m.w - 2).Height(bodyH - 2).Render(m.arrange(bodyH - 2))
 		return lipgloss.JoinVertical(lipgloss.Left, top, body, bottom)
@@ -443,6 +458,10 @@ func (m Model) statusBar() string {
 	if m.cmdOn {
 		line := " " + sKey.Render(":") + sText.Render(m.cmdBuf) + sAccent.Render("▏")
 		return line + strings.Repeat(" ", max(0, m.w-lipgloss.Width(line)))
+	}
+	keys = append([]string{"?", "help"}, keys...)
+	if m.help {
+		keys = []string{"?", "close help", "esc", "close help"}
 	}
 	right := sText.Render(trunc(m.status, m.w/2)) + " "
 	room := m.w - lipgloss.Width(right) - 2

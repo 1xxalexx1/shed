@@ -1,0 +1,131 @@
+package ui
+
+import (
+	"strings"
+
+	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
+)
+
+type helpSection struct {
+	title string
+	keys  [][2]string
+}
+
+var helpGlobal = helpSection{"Anywhere", [][2]string{
+	{"space", "play / stop"}, {"0", "back to start"}, {"g", "play from cursor"},
+	{"o", "loop on/off"}, {"tab", "switch pane"}, {"esc", "back / close"},
+	{"K", "musical typing"}, {"ctrl+z / ctrl+y", "undo / redo"},
+	{"ctrl+s", "save"}, {":", "command line"}, {"?", "this help"}, {"q", "quit"},
+}}
+
+var helpArrange = helpSection{"Tracks", [][2]string{
+	{"j / k", "select track"}, {"h / l", "move cursor"}, {"H / L", "by bar"},
+	{"- / =", "zoom"}, {"m / s", "mute / solo"}, {"enter or e", "edit clip"},
+	{"n", "new clip"}, {"d", "duplicate clip"}, {"x", "delete clip"},
+	{"t", "split clip"}, {", / .", "shorter / longer"}, {"< / >", "move clip"},
+	{"u", "make clip unique"}, {"[ / ]", "loop start / end"},
+	{"M", "mixer"}, {"I", "instrument"},
+}}
+
+var helpRoll = helpSection{"Piano roll", [][2]string{
+	{"h j k l", "move cursor"}, {"pgup / pgdn", "octave"}, {"enter", "add / remove note"},
+	{"x", "delete note"}, {", / .", "shorter / longer"}, {"[ / ]", "velocity"},
+	{"H J K L", "move note"}, {"- / =", "grid size"},
+}}
+
+var helpDrums = helpSection{"Drum grid", [][2]string{
+	{"h j k l", "move cursor"}, {"enter", "toggle step"}, {"x", "clear step"},
+	{"[ / ]", "velocity"}, {"{ / }", "swing"}, {", / .", "fewer / more steps"},
+	{"M", "mute row"},
+}}
+
+var helpMixer = helpSection{"Mixer", [][2]string{
+	{"h / l", "strip"}, {"j / k", "row"}, {"[ / ]", "adjust"}, {"{ / }", "adjust more"},
+	{"enter", "add / edit effect"}, {"x", "remove effect"}, {"m / s", "mute / solo"},
+	{"(effect) h / l", "adjust param"}, {"(effect) H / L", "adjust x10"}, {"(effect) 0", "reset param"},
+}}
+
+var helpInst = helpSection{"Instrument", [][2]string{
+	{"j / k", "param"}, {"h / l", "adjust"}, {"H / L", "adjust x10"},
+	{"p", "presets"}, {"a", "audition"},
+}}
+
+var helpTyping = helpSection{"Musical typing (K)", [][2]string{
+	{"a w s e d f t g y h u j k", "one octave, C to C"},
+	{"o l p ;", "up to E"}, {"z / x", "octave down / up"}, {"c / v", "velocity"},
+	{"(drums) a s d f g h j", "kick snare clap hat ohat toms"}, {"esc", "stop typing"},
+}}
+
+var helpCommands = helpSection{"Commands", [][2]string{
+	{":w [name]", "save (as)"}, {":q  :q!  :wq", "quit"}, {":bpm 96", "tempo"},
+	{":loop 1 5", "loop bars 1 to 5"}, {":export [file.wav]", "render to WAV"},
+	{":track add pluck|pad|fm|drums [name]", "new track"}, {":track rm | rename NAME", ""},
+	{":inst pluck|pad|fm", "swap instrument"}, {":undo  :redo", ""},
+}}
+
+func (m Model) helpSections() []helpSection {
+	var ctx helpSection
+	switch {
+	case m.focus == focusEditor && m.edKind == edRoll:
+		ctx = helpRoll
+	case m.focus == focusEditor && m.edKind == edDrums:
+		ctx = helpDrums
+	case m.focus == focusEditor && m.edKind == edMixer:
+		ctx = helpMixer
+	case m.focus == focusEditor && m.edKind == edInst:
+		ctx = helpInst
+	default:
+		ctx = helpArrange
+	}
+	return []helpSection{ctx, helpGlobal, helpTyping, helpCommands}
+}
+
+func renderSection(s helpSection, w int) []string {
+	lines := []string{sAccent.Render(s.title)}
+	kw := 0
+	for _, k := range s.keys {
+		kw = max(kw, lipgloss.Width(k[0]))
+	}
+	kw = min(kw, w/2)
+	for _, k := range s.keys {
+		lines = append(lines, ansi.Truncate(sKey.Render(pad(k[0], kw))+"  "+sText.Render(k[1]), w, ""))
+	}
+	return append(lines, "")
+}
+
+// helpView fills w×h with the help for the focused pane, in two columns.
+func (m Model) helpView(w, h int) string {
+	colW := (w - 3) / 2
+	var left, right []string
+	secs := m.helpSections()
+	for i, s := range secs {
+		r := renderSection(s, colW)
+		if i%2 == 0 {
+			left = append(left, r...)
+		} else {
+			right = append(right, r...)
+		}
+	}
+	title := sTitle.Render("Help") + sMuted.Render(" — keys for the focused pane first. Press ? or esc to close.")
+	lines := []string{pad(title, w), strings.Repeat(" ", w)}
+	for i := 0; i < max(len(left), len(right)); i++ {
+		var a, b string
+		if i < len(left) {
+			a = left[i]
+		}
+		if i < len(right) {
+			b = right[i]
+		}
+		lines = append(lines, pad(" "+pad(a, colW)+" "+b, w))
+	}
+	for len(lines) < h {
+		lines = append(lines, strings.Repeat(" ", w))
+	}
+	for i := range lines {
+		if lipgloss.Width(lines[i]) > w {
+			lines[i] = ansi.Truncate(lines[i], w, "")
+		}
+	}
+	return strings.Join(lines[:h], "\n")
+}

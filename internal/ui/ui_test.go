@@ -154,3 +154,37 @@ func TestTabAndEsc(t *testing.T) {
 		t.Fatal("esc did not close editor")
 	}
 }
+
+func TestHelpOverlay(t *testing.T) {
+	for _, ctx := range [][]string{{}, {"j", "e"}, {"e"}, {"M"}, {"I"}} {
+		for _, sz := range [][2]int{{100, 30}, {160, 45}} {
+			m := press(testModel(t, sz[0], sz[1]), ctx...)
+			m = press(m, "?")
+			if !m.help {
+				t.Fatal("? did not open help")
+			}
+			v := m.View()
+			lines := strings.Split(v, "\n")
+			if len(lines) != sz[1] {
+				t.Fatalf("%v %dx%d: %d lines", ctx, sz[0], sz[1], len(lines))
+			}
+			for i, l := range lines {
+				if lipgloss.Width(l) != sz[0] {
+					t.Fatalf("%v %dx%d: line %d width %d", ctx, sz[0], sz[1], i, lipgloss.Width(l))
+				}
+			}
+			if !strings.Contains(v, "Help") || !strings.Contains(v, "Anywhere") {
+				t.Fatalf("%v: help content missing", ctx)
+			}
+			before := len(m.proj.Tracks[0].Clips)
+			m = press(m, "x", "n") // ignored while help is open
+			if len(m.proj.Tracks[0].Clips) != before {
+				t.Fatal("keys leaked through help")
+			}
+			m = press(m, "esc")
+			if m.help {
+				t.Fatal("esc did not close help")
+			}
+		}
+	}
+}

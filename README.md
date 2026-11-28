@@ -80,7 +80,7 @@ hjkl, enter                move around, toggle steps
 tab                        back to the tracks
 j, enter                   select Bass, open its piano roll
 K  then  a s d f           musical typing: step-enter C D E F
-esc, M                     stop typing, open the mixer
+esc, tab, M                stop typing, back to tracks, open the mixer
 enter on an fx slot        add a reverb, tweak it with h/l
 :w my-song                 save as my-song.shed/
 :export                    render to my-song.shed/renders/my-song.wav

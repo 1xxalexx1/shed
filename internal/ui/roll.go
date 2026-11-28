@@ -15,7 +15,6 @@ const gutterW = 5
 
 // roll is the piano roll editor state.
 type roll struct {
-	open    bool
 	track   int
 	pattern string
 	cur     int64 // cursor tick (pattern-relative)
@@ -28,7 +27,7 @@ type roll struct {
 
 func (r *roll) pat(p *project.Project) *seq.Pattern { return p.Patterns[r.pattern] }
 
-// openEditor opens the piano roll on the selected track's clip under the
+// openEditor opens the piano roll (or the drum grid, on a drum track) on the selected track's clip under the
 // playhead (or its first clip), creating a 4-bar pattern if it has none.
 func (m *Model) openEditor() {
 	if len(m.proj.Tracks) == 0 {
@@ -43,13 +42,27 @@ func (m *Model) openEditor() {
 		}
 	}
 	bar := int64(seq.PPQ * m.proj.TimeSig[0])
+	drums := t.Type == "drums"
 	if name == "" {
 		name = m.uniquePattern(t.Name)
-		m.proj.Patterns[name] = &seq.Pattern{Name: name, Len: 4 * bar}
+		plen := 4 * bar
+		if drums {
+			plen = bar
+		}
+		m.proj.Patterns[name] = &seq.Pattern{Name: name, Len: plen}
 		t.Clips = append(t.Clips, project.Clip{Start: head / bar * bar, Length: 4 * bar, Pattern: name})
 		m.dirty = true
 		m.trackChanged(m.sel)
 	}
+	m.focus = focusEditor
+	if drums {
+		if m.drum.pattern != name || m.drum.track != m.sel {
+			m.drum = drumGrid{track: m.sel, pattern: name, vel: 100}
+		}
+		m.edKind = edDrums
+		return
+	}
+	m.edKind = edRoll
 	if m.roll.pattern != name || m.roll.track != m.sel {
 		m.roll = roll{track: m.sel, pattern: name, grid: seq.PPQ / 4, pitch: 60, top: 72, vel: 100}
 		// Centre the view on the pattern's notes, if any.
@@ -62,8 +75,6 @@ func (m *Model) openEditor() {
 			m.roll.top = min(127, (lo+hi)/2+8)
 		}
 	}
-	m.roll.open = true
-	m.focus = focusEditor
 }
 
 func (m *Model) uniquePattern(base string) string {

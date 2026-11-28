@@ -27,6 +27,14 @@ const (
 	focusEditor
 )
 
+type edKind int
+
+const (
+	edNone edKind = iota
+	edRoll
+	edDrums
+)
+
 type tickMsg time.Time
 
 func tick() tea.Cmd {
@@ -51,7 +59,9 @@ type Model struct {
 	playing bool
 	pos     int64 // frames
 	focus   focus
+	edKind  edKind
 	roll    roll
+	drum    drumGrid
 	timing  seq.Timing // UI copy; the engine's copy is changed by command
 
 	cmdOn     bool
@@ -116,6 +126,27 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m *Model) edTrack() int {
+	if m.edKind == edDrums {
+		return m.drum.track
+	}
+	return m.roll.track
+}
+
+func (m *Model) editorKey(k string) bool {
+	if m.edKind == edDrums {
+		return m.drumKey(k)
+	}
+	return m.rollKey(k)
+}
+
+func (m *Model) editorView(w, h int) string {
+	if m.edKind == edDrums {
+		return m.drumView(w, h)
+	}
+	return m.rollView(w, h)
+}
+
 // headTick is the playhead in ticks.
 func (m Model) headTick() int64 { return m.timing.FrameToTick(m.pos) }
 
@@ -131,7 +162,7 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "tab":
 		if m.focus == focusEditor {
 			m.focus = focusArrange
-		} else if m.roll.open && m.roll.track == m.sel {
+		} else if m.edKind != edNone && m.edTrack() == m.sel {
 			m.focus = focusEditor
 		} else {
 			m.openEditor()
@@ -146,11 +177,11 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if m.focus == focusEditor {
 			m.focus = focusArrange
 		} else {
-			m.roll.open = false
+			m.edKind = edNone
 		}
 		return m, nil
 	}
-	if m.focus == focusEditor && m.rollKey(ks) {
+	if m.focus == focusEditor && m.editorKey(ks) {
 		return m, nil
 	}
 	switch ks {
@@ -251,14 +282,14 @@ func (m Model) View() string {
 		}
 		return sBlurred
 	}
-	if !m.roll.open {
+	if m.edKind == edNone {
 		body := box(true).Width(m.w - 2).Height(bodyH - 2).Render(m.arrange(bodyH - 2))
 		return lipgloss.JoinVertical(lipgloss.Left, top, body, bottom)
 	}
 	arrH := min(max(len(m.proj.Tracks)+2, 4), (bodyH-2)/3)
 	edH := bodyH - arrH - 4
 	arr := box(m.focus == focusArrange).Width(m.w - 2).Height(arrH).Render(m.arrange(arrH))
-	ed := box(m.focus == focusEditor).Width(m.w - 2).Height(edH).Render(m.rollView(m.w-2, edH))
+	ed := box(m.focus == focusEditor).Width(m.w - 2).Height(edH).Render(m.editorView(m.w-2, edH))
 	return lipgloss.JoinVertical(lipgloss.Left, top, arr, ed, bottom)
 }
 
@@ -285,7 +316,9 @@ func (m Model) topBar() string {
 
 func (m Model) statusBar() string {
 	keys := []string{"space", "play", "e", "edit", "j/k", "track", "h/l", "scroll", "-/=", "zoom", "m/s", "mute/solo", "L", "loop", ":", "command", "0", "start", "^s", "save", "q", "quit"}
-	if m.focus == focusEditor {
+	if m.focus == focusEditor && m.edKind == edDrums {
+		keys = []string{"space", "play", "enter", "step", "[/]", "velocity", "{/}", "swing", ",/.", "steps", "M", "row mute", "tab", "tracks", "^s", "save"}
+	} else if m.focus == focusEditor {
 		keys = []string{"space", "play", "enter", "note", "x", "delete", ",/.", "length", "[/]", "velocity", "HJKL", "move", "-/=", "grid", "tab", "tracks", "^s", "save"}
 	}
 	if m.cmdOn {

@@ -146,11 +146,11 @@ func TestTabAndEsc(t *testing.T) {
 		t.Fatal("tab did not open editor")
 	}
 	m = press(m, "tab")
-	if m.focus != focusArrange || !m.roll.open {
+	if m.focus != focusArrange || m.edKind == edNone {
 		t.Fatal("tab did not return to arrange")
 	}
 	m = press(m, "esc")
-	if m.roll.open {
+	if m.edKind != edNone {
 		t.Fatal("esc did not close editor")
 	}
 }

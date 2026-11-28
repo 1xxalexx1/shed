@@ -1,0 +1,287 @@
+package ui
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/1xxalexx1/shed/internal/dsp"
+	"github.com/1xxalexx1/shed/internal/engine"
+	"github.com/1xxalexx1/shed/internal/project"
+	"github.com/1xxalexx1/shed/internal/seq"
+)
+
+func (m *Model) bar() int64 { return int64(seq.PPQ * m.proj.TimeSig[0]) }
+
+// clipAt returns the index of the clip on track ti covering tick, or -1.
+func (m *Model) clipAt(ti int, tick int64) int {
+	if ti >= len(m.proj.Tracks) {
+		return -1
+	}
+	for i, c := range m.proj.Tracks[ti].Clips {
+		if tick >= c.Start && tick < c.Start+c.Length {
+			return i
+		}
+	}
+	return -1
+}
+
+// fits reports whether [start, start+n) is free on track ti, ignoring clip
+// index except.
+func (m *Model) fits(ti int, start, n int64, except int) bool {
+	if start < 0 || n <= 0 {
+		return false
+	}
+	for i, c := range m.proj.Tracks[ti].Clips {
+		if i != except && start < c.Start+c.Length && c.Start < start+n {
+			return false
+		}
+	}
+	return true
+}
+
+// cursorVisible scrolls the arrange view so the cursor is on screen.
+func (m *Model) cursorVisible() {
+	cells := int64(m.timelineW())
+	if cells <= 0 {
+		return
+	}
+	if m.acur < m.scroll {
+		m.scroll = m.acur / m.bar() * m.bar()
+	} else if m.acur >= m.scroll+cells*m.zoom {
+		m.scroll = (m.acur - cells*m.zoom/2) / m.bar() * m.bar()
+	}
+	m.scroll = max(0, m.scroll)
+}
+
+// arrangeKey handles clip and cursor keys while the arrange view has focus.
+func (m *Model) arrangeKey(k string) bool {
+	if len(m.proj.Tracks) == 0 {
+		return false
+	}
+	ti := m.sel
+	t := &m.proj.Tracks[ti]
+	ci := m.clipAt(ti, m.acur)
+	changed := false
+	switch k {
+	case "left", "h":
+		m.acur = max(0, m.acur-m.zoom)
+	case "right", "l":
+		m.acur += m.zoom
+	case "H":
+		m.acur = max(0, (m.acur-1)/m.bar()*m.bar())
+	case "L":
+		m.acur = (m.acur/m.bar() + 1) * m.bar()
+	case "enter":
+		m.openEditor()
+		return true
+	case "n":
+		start := m.acur / m.bar() * m.bar()
+		n := 4 * m.bar()
+		if !m.fits(ti, start, n, -1) {
+			m.status = "No room for a 4-bar clip there."
+			return true
+		}
+		name := m.uniquePattern(t.Name)
+		plen := n
+		if t.Type == "drums" {
+			plen = m.bar()
+		}
+		m.proj.Patterns[name] = &seq.Pattern{Name: name, Len: plen}
+		t.Clips = append(t.Clips, project.Clip{Start: start, Length: n, Pattern: name})
+		m.acur = start
+		m.status = "New clip " + name + ". Press enter to edit it."
+		changed = true
+	case "d":
+		if ci < 0 {
+			m.status = "No clip under the cursor."
+			return true
+		}
+		c := t.Clips[ci]
+		if !m.fits(ti, c.Start+c.Length, c.Length, -1) {
+			m.status = "No room to duplicate: something is in the way."
+			return true
+		}
+		c.Start += c.Length
+		t.Clips = append(t.Clips, c)
+		m.acur = c.Start
+		changed = true
+	case "x", "delete", "backspace":
+		if ci < 0 {
+			return true
+		}
+		t.Clips = append(t.Clips[:ci], t.Clips[ci+1:]...)
+		changed = true
+	case "t":
+		if ci < 0 {
+			m.status = "No clip under the cursor."
+			return true
+		}
+		c := t.Clips[ci]
+		at := m.acur / m.zoom * m.zoom
+		if at <= c.Start || at >= c.Start+c.Length {
+			m.status = "Move the cursor inside the clip to split it."
+			return true
+		}
+		left, right := c, c
+		left.Length = at - c.Start
+		right.Start, right.Length, right.Offset = at, c.Start+c.Length-at, c.Offset+at-c.Start
+		t.Clips[ci] = left
+		t.Clips = append(t.Clips, right)
+		changed = true
+	case ",", ".":
+		if ci < 0 {
+			return true
+		}
+		c := &t.Clips[ci]
+		n := c.Length + m.zoom
+		if k == "," {
+			n = c.Length - m.zoom
+		}
+		if n < m.zoom || !m.fits(ti, c.Start, n, ci) {
+			return true
+		}
+		c.Length = n
+		if m.acur >= c.Start+c.Length {
+			m.acur = c.Start + c.Length - m.zoom
+		}
+		changed = true
+	case "<", ">":
+		if ci < 0 {
+			return true
+		}
+		c := &t.Clips[ci]
+		d := m.zoom
+		if k == "<" {
+			d = -d
+		}
+		if !m.fits(ti, c.Start+d, c.Length, ci) {
+			return true
+		}
+		c.Start += d
+		m.acur += d
+		changed = true
+	case "u":
+		if ci < 0 {
+			return true
+		}
+		old := m.proj.Patterns[t.Clips[ci].Pattern]
+		name := m.uniquePattern(strings.TrimRight(old.Name, "0123456789"))
+		cp := *old
+		cp.Name, cp.Notes = name, append([]seq.Note(nil), old.Notes...)
+		m.proj.Patterns[name] = &cp
+		t.Clips[ci].Pattern = name
+		m.status = "Clip now uses its own pattern, " + name + "."
+		changed = true
+	case "[", "]":
+		at := m.acur / m.zoom * m.zoom
+		lp := m.proj.Loop
+		if k == "[" {
+			lp.Start = at
+		} else {
+			lp.End = at + m.zoom
+		}
+		if lp.End <= lp.Start {
+			m.status = "Loop end must be after loop start."
+			return true
+		}
+		lp.Enabled = true
+		m.proj.Loop = lp
+		song := m.song
+		m.send(func(*engine.Engine) { song.Loop, song.LoopStart, song.LoopEnd = true, lp.Start, lp.End })
+		m.dirty = true
+		pa, pb := seq.TickToPos(lp.Start, m.proj.TimeSig[0]), seq.TickToPos(lp.End, m.proj.TimeSig[0])
+		m.status = fmt.Sprintf("Loop %s to %s.", pa, pb)
+		return true
+	default:
+		return false
+	}
+	m.cursorVisible()
+	if changed {
+		m.dirty = true
+		m.trackChanged(ti)
+	}
+	return true
+}
+
+// rebuildSong hands the engine a new track list after tracks are added or
+// removed. Existing engine tracks (and their instruments) are reused.
+func (m *Model) rebuildSong(tracks []*engine.Track) {
+	s := &engine.Song{
+		Timing:    m.timing,
+		Tracks:    tracks,
+		Master:    dsp.DbToGain(m.proj.MasterDB),
+		Loop:      m.proj.Loop.Enabled,
+		LoopStart: m.proj.Loop.Start,
+		LoopEnd:   m.proj.Loop.End,
+	}
+	m.song = s
+	m.send(func(e *engine.Engine) { e.SetSong(s) })
+	meters := make([]float32, len(tracks))
+	copy(meters, m.meters)
+	m.meters = meters
+	m.dirty = true
+}
+
+func (m *Model) trackCommand(args []string) {
+	if len(args) == 0 {
+		m.status = "Usage: :track add synth|drums [name], :track rm, :track rename NAME"
+		return
+	}
+	switch args[0] {
+	case "add":
+		if len(args) < 2 {
+			m.status = "Usage: :track add synth|drums [name]"
+			return
+		}
+		name := strings.Join(args[2:], " ")
+		if name == "" {
+			name = map[string]string{"synth": "Synth", "drums": "Drums"}[args[1]]
+		}
+		t, err := project.NewTrack(args[1], name)
+		if err != nil {
+			m.status = err.Error()
+			return
+		}
+		in, err := t.NewInstrument(m.timing.SampleRate)
+		if err != nil {
+			m.status = err.Error()
+			return
+		}
+		m.proj.Tracks = append(m.proj.Tracks, t)
+		tracks := append(append([]*engine.Track(nil), m.song.Tracks...), engine.NewTrack(in, nil))
+		m.rebuildSong(tracks)
+		m.sel = len(m.proj.Tracks) - 1
+		m.status = fmt.Sprintf("Added %s track %q. Press n to make a clip.", args[1], name)
+	case "rm":
+		if len(m.proj.Tracks) <= 1 {
+			m.status = "A song needs at least one track."
+			return
+		}
+		i := m.sel
+		name := m.proj.Tracks[i].Name
+		m.proj.Tracks = append(m.proj.Tracks[:i:i], m.proj.Tracks[i+1:]...)
+		tracks := append(append([]*engine.Track(nil), m.song.Tracks[:i]...), m.song.Tracks[i+1:]...)
+		meters := append(append([]float32(nil), m.meters[:i]...), m.meters[i+1:]...)
+		m.meters = meters
+		m.rebuildSong(tracks)
+		switch et := m.edTrack(); {
+		case m.edKind != edNone && et == i:
+			m.edKind, m.focus = edNone, focusArrange
+		case et > i:
+			m.roll.track--
+			m.drum.track--
+		}
+		m.sel = min(m.sel, len(m.proj.Tracks)-1)
+		m.status = fmt.Sprintf("Removed track %q.", name)
+	case "rename":
+		name := strings.TrimSpace(strings.Join(args[1:], " "))
+		if name == "" {
+			m.status = "Usage: :track rename NAME"
+			return
+		}
+		m.proj.Tracks[m.sel].Name = name
+		m.dirty = true
+	default:
+		m.status = "Unknown :track command. Use add, rm, or rename."
+	}
+}

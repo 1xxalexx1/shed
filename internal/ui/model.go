@@ -59,6 +59,7 @@ type Model struct {
 	playing bool
 	pos     int64 // frames
 	focus   focus
+	acur    int64 // arrange cursor, ticks
 	edKind  edKind
 	roll    roll
 	drum    drumGrid
@@ -184,6 +185,9 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.focus == focusEditor && m.editorKey(ks) {
 		return m, nil
 	}
+	if m.focus == focusArrange && m.arrangeKey(ks) {
+		return m, nil
+	}
 	switch ks {
 	case "ctrl+c":
 		return m.quit()
@@ -199,32 +203,33 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.playing = !m.playing
 	case "home", "0":
 		m.send(func(e *engine.Engine) { e.Locate(0) })
-		m.scroll = 0
+		m.scroll, m.acur = 0, 0
+	case "g":
+		// Play from the arrange cursor.
+		at := m.timing.TickToFrame(m.acur)
+		m.send(func(e *engine.Engine) { e.Locate(at) })
 	case "up", "k":
-		if m.sel > 0 {
+		if m.focus == focusArrange && m.sel > 0 {
 			m.sel--
 		}
 	case "down", "j":
-		if m.sel < len(m.proj.Tracks)-1 {
+		if m.focus == focusArrange && m.sel < len(m.proj.Tracks)-1 {
 			m.sel++
 		}
-	case "left", "h":
-		m.scroll = max(0, m.scroll-4*m.zoom)
-	case "right", "l":
-		m.scroll += 4 * m.zoom
 	case "-":
-		if m.zoom < seq.PPQ*4 {
+		if m.focus == focusArrange && m.zoom < seq.PPQ*4 {
 			m.zoom *= 2
+			m.acur = m.acur / m.zoom * m.zoom
 		}
 	case "=", "+":
-		if m.zoom > seq.PPQ/4 {
+		if m.focus == focusArrange && m.zoom > seq.PPQ/4 {
 			m.zoom /= 2
 		}
 	case "m":
 		m.toggleTrack(func(t *project.Track) *bool { return &t.Mute }, func(t *engine.Track) *bool { return &t.Mute })
 	case "s":
 		m.toggleTrack(func(t *project.Track) *bool { return &t.Solo }, func(t *engine.Track) *bool { return &t.Solo })
-	case "L":
+	case "o":
 		m.proj.Loop.Enabled = !m.proj.Loop.Enabled
 		on := m.proj.Loop.Enabled
 		song := m.song
@@ -315,7 +320,7 @@ func (m Model) topBar() string {
 }
 
 func (m Model) statusBar() string {
-	keys := []string{"space", "play", "e", "edit", "j/k", "track", "h/l", "scroll", "-/=", "zoom", "m/s", "mute/solo", "L", "loop", ":", "command", "0", "start", "^s", "save", "q", "quit"}
+	keys := []string{"space", "play", "enter", "edit", "n", "new", "d", "dup", "x", "del", "t", "split", ",/.", "size", "</>", "move", "[/]", "loop", "o", "loop on", "m/s", "mute/solo", ":", "cmd", "q", "quit"}
 	if m.focus == focusEditor && m.edKind == edDrums {
 		keys = []string{"space", "play", "enter", "step", "[/]", "velocity", "{/}", "swing", ",/.", "steps", "M", "row mute", "tab", "tracks", "^s", "save"}
 	} else if m.focus == focusEditor {

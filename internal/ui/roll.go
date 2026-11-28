@@ -27,14 +27,15 @@ type roll struct {
 
 func (r *roll) pat(p *project.Project) *seq.Pattern { return p.Patterns[r.pattern] }
 
-// openEditor opens the piano roll (or the drum grid, on a drum track) on the selected track's clip under the
-// playhead (or its first clip), creating a 4-bar pattern if it has none.
+// openEditor opens the piano roll (or the drum grid, on a drum track) on the
+// selected track's clip under the arrange cursor (or its first clip),
+// creating a pattern if it has none.
 func (m *Model) openEditor() {
 	if len(m.proj.Tracks) == 0 {
 		return
 	}
 	t := &m.proj.Tracks[m.sel]
-	head := m.headTick()
+	head := m.acur
 	name := ""
 	for _, c := range t.Clips {
 		if name == "" || (head >= c.Start && head < c.Start+c.Length) {

@@ -100,8 +100,10 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 		m.status = fmt.Sprintf("Looping bars %d to %d.", a, b)
 	case "export":
 		return m.export(f[1:])
+	case "track":
+		m.trackCommand(f[1:])
 	default:
-		m.status = fmt.Sprintf("Unknown command :%s. Try :w, :q, :bpm, :loop, :export.", f[0])
+		m.status = fmt.Sprintf("Unknown command :%s. Try :w, :q, :bpm, :loop, :track, :export.", f[0])
 	}
 	return m, nil
 }

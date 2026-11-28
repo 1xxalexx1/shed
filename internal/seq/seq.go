@@ -43,10 +43,12 @@ func (p *Pattern) swingShift(t int64) int64 {
 }
 
 // Clip places a pattern on a track's timeline. If Len exceeds the pattern
-// length, the pattern loops within the clip.
+// length, the pattern loops within the clip. Offset starts playback that many
+// ticks into the pattern (used when a clip is split).
 type Clip struct {
 	Start   int64
 	Len     int64
+	Offset  int64
 	Pattern *Pattern
 }
 
@@ -75,20 +77,19 @@ func Compile(clips []Clip) []Event {
 		if p == nil || p.Len <= 0 || c.Len <= 0 {
 			continue
 		}
-		for off := int64(0); off < c.Len; off += p.Len {
-			loopEnd := off + p.Len
-			if loopEnd > c.Len {
-				loopEnd = c.Len
-			}
+		off0 := ((c.Offset % p.Len) + p.Len) % p.Len
+		// rs is where each pattern repetition starts, relative to the clip.
+		for rs := -off0; rs < c.Len; rs += p.Len {
+			loopStart, loopEnd := max(rs, 0), min(rs+p.Len, c.Len)
 			for _, n := range p.Notes {
-				on := off + n.Tick + p.swingShift(n.Tick)
-				if n.Tick < 0 || n.Tick >= p.Len || on >= loopEnd || n.Len <= 0 {
+				if n.Tick < 0 || n.Tick >= p.Len || n.Len <= 0 {
 					continue
 				}
-				end := on + n.Len
-				if end > loopEnd {
-					end = loopEnd
+				on := rs + n.Tick + p.swingShift(n.Tick)
+				if rs+n.Tick < loopStart || on >= loopEnd {
+					continue
 				}
+				end := min(on+n.Len, loopEnd)
 				ev = append(ev,
 					Event{Tick: c.Start + on, Kind: NoteOn, Pitch: clampByte(n.Pitch, 0), Vel: clampByte(n.Vel, 1)},
 					Event{Tick: c.Start + end, Kind: NoteOff, Pitch: clampByte(n.Pitch, 0)})

@@ -108,6 +108,7 @@ func (t *Track) NewInstrument(sr float64) (inst.Instrument, error) {
 type Clip struct {
 	Start   int64  `toml:"start"`
 	Length  int64  `toml:"length"`
+	Offset  int64  `toml:"offset,omitempty"` // ticks into the pattern
 	Pattern string `toml:"pattern"`
 }
 
@@ -375,7 +376,7 @@ func (p *Project) CompileTrack(i int) []seq.Event {
 	t := p.Tracks[i]
 	clips := make([]seq.Clip, 0, len(t.Clips))
 	for _, c := range t.Clips {
-		clips = append(clips, seq.Clip{Start: c.Start, Len: c.Length, Pattern: p.Patterns[c.Pattern]})
+		clips = append(clips, seq.Clip{Start: c.Start, Len: c.Length, Offset: c.Offset, Pattern: p.Patterns[c.Pattern]})
 	}
 	return seq.Compile(clips)
 }

@@ -1,6 +1,9 @@
 package seq
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 func TestCompileLoopsAndCuts(t *testing.T) {
 	p := &Pattern{Len: PPQ * 4, Notes: []Note{
@@ -79,5 +82,24 @@ func TestSwing(t *testing.T) {
 		if ons[i] != want[i] {
 			t.Fatalf("ons = %v, want %v", ons, want)
 		}
+	}
+}
+
+func TestClipOffset(t *testing.T) {
+	p := &Pattern{Len: PPQ * 4, Notes: []Note{
+		{Tick: 0, Len: PPQ, Pitch: 60, Vel: 100},
+		{Tick: PPQ * 2, Len: PPQ, Pitch: 62, Vel: 100},
+	}}
+	// Start 1 beat into the pattern; clip is 4 beats long, so it wraps.
+	ev := Compile([]Clip{{Start: 0, Len: PPQ * 4, Offset: PPQ, Pattern: p}})
+	var got []string
+	for _, e := range ev {
+		if e.Kind == NoteOn {
+			got = append(got, fmt.Sprintf("%d@%d", e.Pitch, e.Tick))
+		}
+	}
+	// 62 at pattern beat 2 -> clip beat 1; 60 at pattern beat 0 -> clip beat 3
+	if fmt.Sprint(got) != "[62@960 60@2880]" {
+		t.Fatalf("ons = %v", got)
 	}
 }

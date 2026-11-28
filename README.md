@@ -12,12 +12,13 @@
 Tracks, built-in synths, a drum grid, a piano roll, a mixer, and WAV export —
 GarageBand's sketch-a-song-fast loop, without leaving the shell.
 
-Status: pre-alpha, milestone M1 ("Beep"). Synth tracks, an arrange view, a
-piano roll, save/load, and WAV export work. Drums, mixer, and effects are next.
+Status: pre-alpha, milestone M2 ("Beat"). Synth and drum tracks, clip editing,
+a piano roll, a drum grid, save/load, and WAV export work. Mixer and effects
+are next.
 
 ```sh
 go build ./cmd/shed
-./shed new demo                  # starter song: bass + keys, Am-F-C-G
+./shed new demo                  # starter song: drums, bass, keys
 ./shed demo.shed                 # open it
 ./shed render demo.shed -o demo.wav   # headless export
 ```
@@ -29,11 +30,17 @@ Linux, the ALSA headers (`libasound2-dev`).
 
 | Where       | Keys |
 |-------------|------|
-| Anywhere    | `space` play/stop · `0` back to start · `L` loop on/off · `tab` switch pane · `ctrl+s` save · `:` command · `q` quit |
-| Tracks      | `j`/`k` select · `h`/`l` scroll · `-`/`=` zoom · `m`/`s` mute/solo · `e` edit |
+| Anywhere    | `space` play/stop · `0` back to start · `g` play from cursor · `o` loop on/off · `tab` switch pane · `ctrl+s` save · `:` command · `q` quit |
+| Tracks      | `j`/`k` track · `h`/`l` cursor · `H`/`L` by bar · `-`/`=` zoom · `m`/`s` mute/solo · `enter` edit clip |
+| Clips       | `n` new · `d` duplicate · `x` delete · `t` split · `,`/`.` shorter/longer · `<`/`>` move · `u` make unique · `[`/`]` loop start/end |
 | Piano roll  | `hjkl` cursor · `enter` add/remove note · `x` delete · `,`/`.` shorter/longer · `[`/`]` velocity · `HJKL` move note · `-`/`=` grid · `esc` back |
+| Drum grid   | `hjkl` cursor · `enter` toggle step · `[`/`]` velocity · `{`/`}` swing · `,`/`.` fewer/more steps · `M` mute row · `esc` back |
 
-Commands: `:w`, `:q`, `:q!`, `:wq`, `:bpm 96`, `:loop 1 5`, `:export out.wav`.
+Commands: `:w`, `:q`, `:q!`, `:wq`, `:bpm 96`, `:loop 1 5`, `:export out.wav`,
+`:track add synth|drums [name]`, `:track rm`, `:track rename NAME`.
+
+Clips that share a pattern stay linked: edit one and every copy changes. Press
+`u` on a clip to give it its own pattern.
 
 - [Specification](docs/SPEC.md)
 - [Branding](docs/BRANDING.md)

@@ -63,13 +63,12 @@ func (m Model) arrange(h int) string {
 		}
 		left := label + " " + ms + " " + ss + " " + meter(mtr, 6)
 
-		cells := make([]string, tw)
-		for c := range cells {
-			ct := m.scroll + int64(c)*m.zoom
-			if ct%bar == 0 {
-				cells[c] = sMuted.Render("┊")
-			} else {
-				cells[c] = " "
+		raw := make([]string, tw)
+		sty := make([]lipgloss.Style, tw)
+		for c := range raw {
+			raw[c], sty[c] = " ", sMuted
+			if (m.scroll+int64(c)*m.zoom)%bar == 0 {
+				raw[c] = "┊"
 			}
 		}
 		clipStyle := lipgloss.NewStyle().Background(tc).Foreground(cPlank)
@@ -82,11 +81,27 @@ func (m Model) arrange(h int) string {
 				if k := c - a; k < int64(len(label)) {
 					ch = string(label[k])
 				}
-				cells[c] = clipStyle.Render(ch)
+				raw[c], sty[c] = ch, clipStyle
 			}
 		}
 		if headCell >= 0 && headCell < tw {
-			cells[headCell] = sHead.Render("│")
+			if raw[headCell] == " " || raw[headCell] == "┊" {
+				raw[headCell], sty[headCell] = "│", sHead
+			} else {
+				sty[headCell] = sHeadOnClip
+			}
+		}
+		if i == m.sel && m.focus == focusArrange && m.acur >= m.scroll {
+			if c := int((m.acur - m.scroll) / m.zoom); c < tw {
+				sty[c] = sSel
+				if raw[c] == " " || raw[c] == "┊" || raw[c] == "│" {
+					raw[c] = "▏"
+				}
+			}
+		}
+		cells := make([]string, tw)
+		for c := range cells {
+			cells[c] = sty[c].Render(raw[c])
 		}
 		rows = append(rows, left+sMuted.Render("│")+strings.Join(cells, ""))
 	}

@@ -1,0 +1,118 @@
+package ui
+
+import (
+	"testing"
+
+	"github.com/1xxalexx1/shed/internal/seq"
+)
+
+func clips(m Model, ti int) []string {
+	var out []string
+	for _, c := range m.proj.Tracks[ti].Clips {
+		out = append(out, c.Pattern)
+	}
+	return out
+}
+
+func TestArrangeClipOps(t *testing.T) {
+	m := testModel(t, 140, 40)
+	bar := int64(seq.PPQ * 4)
+	// Bass track (index 1) has one 8-bar clip at 0.
+	m = press(m, "j")
+	m = press(m, "d")
+	if len(m.proj.Tracks[1].Clips) != 2 || m.proj.Tracks[1].Clips[1].Start != 8*bar || m.acur != 8*bar {
+		t.Fatalf("duplicate: %+v acur %d", m.proj.Tracks[1].Clips, m.acur)
+	}
+	// Duplicating at the same spot again would overlap the next clip? No: the copy's end is free.
+	m = press(m, "x")
+	if len(m.proj.Tracks[1].Clips) != 1 {
+		t.Fatal("delete failed")
+	}
+	// Split the original at bar 3, where no note crosses the cut.
+	m.acur = 2 * bar
+	m = press(m, "t")
+	cl := m.proj.Tracks[1].Clips
+	if len(cl) != 2 || cl[0].Length != 2*bar || cl[1].Start != 2*bar || cl[1].Offset != 2*bar {
+		t.Fatalf("split: %+v", cl)
+	}
+	// Splitting where no note crosses must not change what plays.
+	whole := testModel(t, 140, 40)
+	a, b := whole.proj.CompileTrack(1), m.proj.CompileTrack(1)
+	if len(a) != len(b) {
+		t.Fatalf("split changed events: %d vs %d", len(a), len(b))
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			t.Fatalf("split changed event %d: %+v vs %+v", i, a[i], b[i])
+		}
+	}
+	// Moving the right half left would overlap: refused.
+	m = press(m, "<")
+	if m.proj.Tracks[1].Clips[1].Start != 2*bar {
+		t.Fatal("move into overlap allowed")
+	}
+	m = press(m, ">", ",")
+	cl = m.proj.Tracks[1].Clips
+	if cl[1].Start != 2*bar+seq.PPQ || cl[1].Length != 6*bar-seq.PPQ {
+		t.Fatalf("move/resize: %+v", cl[1])
+	}
+	m = press(m, "u")
+	if p := m.proj.Tracks[1].Clips[1].Pattern; p == "bass1" || m.proj.Patterns[p] == nil {
+		t.Fatalf("make unique gave %q", p)
+	}
+	if !m.dirty {
+		t.Fatal("not dirty")
+	}
+}
+
+func TestArrangeNewClipAndLoop(t *testing.T) {
+	m := testModel(t, 140, 40)
+	bar := int64(seq.PPQ * 4)
+	m = press(m, "n") // drums track, cursor inside existing clip
+	if len(m.proj.Tracks[0].Clips) != 1 {
+		t.Fatal("new clip overlapped existing one")
+	}
+	m.acur = 9 * bar
+	m = press(m, "n")
+	cl := m.proj.Tracks[0].Clips
+	if len(cl) != 2 || cl[1].Start != 9*bar || m.proj.Patterns[cl[1].Pattern].Len != bar {
+		t.Fatalf("new drum clip: %+v", cl)
+	}
+	m.acur = bar
+	m = press(m, "[")
+	m.acur = 3 * bar
+	m = press(m, "]")
+	if m.proj.Loop.Start != bar || m.proj.Loop.End != 3*bar+seq.PPQ {
+		t.Fatalf("loop %+v", m.proj.Loop)
+	}
+}
+
+func TestTrackCommands(t *testing.T) {
+	m := testModel(t, 140, 40)
+	m, _ = typeCmd(m, "track add synth Lead Line")
+	if len(m.proj.Tracks) != 4 || m.proj.Tracks[3].Name != "Lead Line" || len(m.song.Tracks) != 4 || m.sel != 3 {
+		t.Fatalf("add: %d tracks, sel %d", len(m.proj.Tracks), m.sel)
+	}
+	m = press(m, "n")
+	l, r := make([]float32, 64), make([]float32, 64)
+	m.eng.Process(l, r)
+	if m.eng.Song() != m.song {
+		t.Fatal("engine did not get the new song")
+	}
+	m, _ = typeCmd(m, "track rename Lead")
+	if m.proj.Tracks[3].Name != "Lead" {
+		t.Fatal("rename failed")
+	}
+	m.sel = 0
+	m, _ = typeCmd(m, "track rm")
+	if len(m.proj.Tracks) != 3 || m.proj.Tracks[0].Name != "Bass" || len(m.song.Tracks) != 3 || len(m.meters) != 3 {
+		t.Fatalf("rm: %+v", clips(m, 0))
+	}
+	m, _ = typeCmd(m, "track add tuba")
+	if len(m.proj.Tracks) != 3 {
+		t.Fatal("accepted bad track type")
+	}
+	if err := m.proj.Save(m.dir); err != nil {
+		t.Fatalf("save after edits: %v", err)
+	}
+}

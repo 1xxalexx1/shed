@@ -4,7 +4,9 @@ package fx
 
 import (
 	"fmt"
+	"math"
 	"sort"
+	"strconv"
 )
 
 // Effect is a stereo insert.
@@ -16,6 +18,8 @@ type Effect interface {
 	// SetTempo tells tempo-synced effects the song tempo.
 	SetTempo(bpm float64)
 	Reset()
+	// Kind is the Spec.Type this effect was built from.
+	Kind() string
 }
 
 // Param describes one control.
@@ -38,12 +42,9 @@ func (p Param) Format(v float64) string {
 			return p.Choices[i]
 		}
 	}
-	s := fmt.Sprintf("%.2f", v)
-	switch {
-	case p.Step >= 1:
+	s := strconv.FormatFloat(math.Round(v*1000)/1000, 'f', -1, 64)
+	if p.Step >= 1 {
 		s = fmt.Sprintf("%.0f", v)
-	case p.Step >= 0.1:
-		s = fmt.Sprintf("%.1f", v)
 	}
 	if p.Unit != "" {
 		s += " " + p.Unit

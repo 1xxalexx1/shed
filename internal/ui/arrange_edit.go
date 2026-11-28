@@ -214,6 +214,12 @@ func (m *Model) rebuildSong(tracks []*engine.Track) {
 		LoopStart: m.proj.Loop.Start,
 		LoopEnd:   m.proj.Loop.End,
 	}
+	// Build the master chain from the project rather than reading the live
+	// one, which belongs to the audio thread.
+	if effs, err := project.BuildEffects(m.proj.MasterEffects, m.timing.SampleRate, m.proj.BPM); err == nil {
+		s.MasterInserts = effs
+		m.fxKinds[masterKey] = kindsOf(m.proj.MasterEffects)
+	}
 	m.song = s
 	m.send(func(e *engine.Engine) { e.SetSong(s) })
 	meters := make([]float32, len(tracks))

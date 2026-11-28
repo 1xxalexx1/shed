@@ -133,3 +133,5 @@ func (r *reverb) Process(l, rr []float32) {
 		rr[i] = float32(float64(rr[i]) + r.mix*wr)
 	}
 }
+
+func (*reverb) Kind() string { return "reverb" }

@@ -34,6 +34,7 @@ const (
 	edNone edKind = iota
 	edRoll
 	edDrums
+	edMixer
 )
 
 type tickMsg time.Time
@@ -64,7 +65,12 @@ type Model struct {
 	edKind  edKind
 	roll    roll
 	drum    drumGrid
+	mix     mixer
 	hist    history
+	// fxKinds records the effect types last sent to each live chain
+	// (keyed by *engine.Track, or masterKey), so the UI never reads engine
+	// state to decide whether a chain must be rebuilt.
+	fxKinds map[any][]string
 	timing  seq.Timing // UI copy; the engine's copy is changed by command
 
 	cmdOn     bool
@@ -75,8 +81,15 @@ type Model struct {
 
 // New builds the UI for a loaded project and a running engine playing song.
 func New(p *project.Project, dir string, eng *engine.Engine, song *engine.Song) Model {
+	kinds := map[any][]string{masterKey: kindsOf(p.MasterEffects)}
+	for i, t := range song.Tracks {
+		if i < len(p.Tracks) {
+			kinds[t] = kindsOf(p.Tracks[i].Effects)
+		}
+	}
 	return Model{
-		proj: p, dir: dir, eng: eng, song: song, timing: song.Timing,
+		fxKinds: kinds,
+		proj:    p, dir: dir, eng: eng, song: song, timing: song.Timing,
 		zoom:   seq.PPQ,
 		meters: make([]float32, len(p.Tracks)),
 		status: "Press space to play.",
@@ -169,6 +182,9 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) edTrack() int {
+	if m.edKind == edMixer {
+		return -1
+	}
 	if m.edKind == edDrums {
 		return m.drum.track
 	}
@@ -176,15 +192,21 @@ func (m *Model) edTrack() int {
 }
 
 func (m *Model) editorKey(k string) bool {
-	if m.edKind == edDrums {
+	switch m.edKind {
+	case edDrums:
 		return m.drumKey(k)
+	case edMixer:
+		return m.mixKey(k)
 	}
 	return m.rollKey(k)
 }
 
 func (m *Model) editorView(w, h int) string {
-	if m.edKind == edDrums {
+	switch m.edKind {
+	case edDrums:
 		return m.drumView(w, h)
+	case edMixer:
+		return m.mixView(w, h)
 	}
 	return m.rollView(w, h)
 }
@@ -215,7 +237,16 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.openEditor()
 			return m, nil
 		}
+	case "M":
+		if m.focus == focusArrange {
+			m.openMixer()
+			return m, nil
+		}
 	case "esc":
+		if m.focus == focusEditor && m.edKind == edMixer && m.mix.mode != mixStrips {
+			m.mix.mode = mixStrips
+			return m, nil
+		}
 		if m.focus == focusEditor {
 			m.focus = focusArrange
 		} else {
@@ -362,7 +393,9 @@ func (m Model) topBar() string {
 
 func (m Model) statusBar() string {
 	keys := []string{"space", "play", "enter", "edit", "n", "new", "d", "dup", "x", "del", "t", "split", ",/.", "size", "</>", "move", "[/]", "loop", "o", "loop on", "m/s", "mute/solo", ":", "cmd", "q", "quit"}
-	if m.focus == focusEditor && m.edKind == edDrums {
+	if m.focus == focusEditor && m.edKind == edMixer {
+		keys = []string{"h/l", "strip", "j/k", "row", "[/]", "adjust", "{/}", "more", "enter", "fx", "x", "remove fx", "m/s", "mute/solo", "tab", "tracks"}
+	} else if m.focus == focusEditor && m.edKind == edDrums {
 		keys = []string{"space", "play", "enter", "step", "[/]", "velocity", "{/}", "swing", ",/.", "steps", "M", "row mute", "tab", "tracks", "^s", "save"}
 	} else if m.focus == focusEditor {
 		keys = []string{"space", "play", "enter", "note", "x", "delete", ",/.", "length", "[/]", "velocity", "HJKL", "move", "-/=", "grid", "tab", "tracks", "^s", "save"}

@@ -241,3 +241,13 @@ func (d *delay) Process(l, r []float32) {
 		r[i] = float32(xr + d.mix*yr)
 	}
 }
+
+func (*drive) Kind() string { return "drive" }
+
+func (*filter) Kind() string { return "filter" }
+
+func (*eq3) Kind() string { return "eq3" }
+
+func (*comp) Kind() string { return "comp" }
+
+func (*delay) Kind() string { return "delay" }

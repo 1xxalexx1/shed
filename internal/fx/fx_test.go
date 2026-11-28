@@ -31,6 +31,9 @@ func TestEveryEffectBoundedNoAllocs(t *testing.T) {
 	for _, typ := range Types() {
 		spec, _ := Lookup(typ)
 		e := spec.Build(sr, 120, nil)
+		if e.Kind() != typ {
+			t.Errorf("%s: Kind() = %q", typ, e.Kind())
+		}
 		l, r := sine(220, 4800, 0.5)
 		e.Process(l, r)
 		for i := range l {
@@ -130,6 +133,10 @@ func TestParamFormatAndClamp(t *testing.T) {
 		t.Fatalf("clamp %v", v)
 	}
 	if s := spec.Params[1].Format(2000); s != "2000 Hz" {
+		t.Fatalf("format %q", s)
+	}
+	dl, _ := Lookup("delay")
+	if s := dl.Params[0].Format(0.75); s != "0.75 beats" {
 		t.Fatalf("format %q", s)
 	}
 }

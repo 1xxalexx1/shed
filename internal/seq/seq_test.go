@@ -57,3 +57,27 @@ func TestTickToPos(t *testing.T) {
 		t.Fatalf("pos = %s", s)
 	}
 }
+
+func TestSwing(t *testing.T) {
+	p := &Pattern{Len: PPQ, Swing: 1, Notes: []Note{
+		{Tick: 0, Len: 60, Pitch: 36, Vel: 100},
+		{Tick: Sixteenth, Len: 60, Pitch: 42, Vel: 100},     // off-beat: late
+		{Tick: 2 * Sixteenth, Len: 60, Pitch: 42, Vel: 100}, // on-beat 8th: straight
+		{Tick: Sixteenth + 7, Len: 60, Pitch: 42, Vel: 100}, // off-grid: untouched
+	}}
+	var ons []int64
+	for _, e := range Compile([]Clip{{Len: PPQ, Pattern: p}}) {
+		if e.Kind == NoteOn {
+			ons = append(ons, e.Tick)
+		}
+	}
+	want := []int64{0, Sixteenth + 7, Sixteenth + Sixteenth/2, 2 * Sixteenth}
+	if len(ons) != len(want) {
+		t.Fatalf("ons = %v", ons)
+	}
+	for i := range want {
+		if ons[i] != want[i] {
+			t.Fatalf("ons = %v, want %v", ons, want)
+		}
+	}
+}

@@ -4,8 +4,11 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
+
+	"github.com/1xxalexx1/shed/internal/seq"
 )
 
 func TestNoteNames(t *testing.T) {
@@ -41,8 +44,19 @@ func TestRoundTrip(t *testing.T) {
 	if !reflect.DeepEqual(p.Tracks, q.Tracks) {
 		t.Fatalf("tracks differ:\n%+v\n%+v", p.Tracks, q.Tracks)
 	}
+	sorted := func(ns []seq.Note) []seq.Note {
+		ns = append([]seq.Note(nil), ns...)
+		sort.Slice(ns, func(i, j int) bool {
+			if ns[i].Tick != ns[j].Tick {
+				return ns[i].Tick < ns[j].Tick
+			}
+			return ns[i].Pitch < ns[j].Pitch
+		})
+		return ns
+	}
 	for name, pat := range p.Patterns {
-		if !reflect.DeepEqual(pat.Notes, q.Patterns[name].Notes) {
+		qp := q.Patterns[name]
+		if !reflect.DeepEqual(sorted(pat.Notes), sorted(qp.Notes)) || pat.Swing != qp.Swing || pat.Len != qp.Len {
 			t.Fatalf("pattern %s differs", name)
 		}
 	}
@@ -83,7 +97,7 @@ func TestSaveRemovesOrphanPatterns(t *testing.T) {
 	dir := t.TempDir()
 	p := NewStarter("x")
 	p.Save(dir)
-	p.Tracks = p.Tracks[:1]
+	p.Tracks = p.Tracks[:2]
 	delete(p.Patterns, "chords1")
 	if err := p.Save(dir); err != nil {
 		t.Fatal(err)
@@ -98,7 +112,30 @@ func TestBuildSong(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(s.Tracks) != 2 || len(s.Tracks[0].Events) == 0 {
+	if len(s.Tracks) != 3 || len(s.Tracks[0].Events) == 0 {
 		t.Fatalf("song = %+v", s)
+	}
+}
+
+func TestNewTrackTypes(t *testing.T) {
+	for _, typ := range []string{"synth", "drums"} {
+		tr, err := NewTrack(typ, "x")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tr.NewInstrument(48000); err != nil {
+			t.Fatalf("%s: %v", typ, err)
+		}
+	}
+	if _, err := NewTrack("tuba", "x"); err == nil {
+		t.Fatal("accepted unknown type")
+	}
+}
+
+func TestKitRejectsBadParams(t *testing.T) {
+	p := NewStarter("x")
+	p.Tracks[0].Kit.Snare.Decay = 99
+	if _, err := p.BuildSong(48000); err == nil {
+		t.Fatal("accepted decay 99")
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -48,14 +49,59 @@ type Loop struct {
 // Track is one lane.
 type Track struct {
 	Name     string  `toml:"name"`
-	Type     string  `toml:"type"`       // synth (more in M2+)
+	Type     string  `toml:"type"`       // synth or drums
 	Inst     string  `toml:"instrument"` // pluck
 	VolumeDB float64 `toml:"volume_db"`
 	Pan      float64 `toml:"pan"`
 	Mute     bool    `toml:"mute"`
 	Solo     bool    `toml:"solo"`
 	Pluck    *Pluck  `toml:"pluck,omitempty"`
+	Kit      *Kit    `toml:"kit,omitempty"`
 	Clips    []Clip  `toml:"clips"`
+}
+
+// NewTrack returns a track of the given type ("synth" or "drums") with
+// default instrument settings.
+func NewTrack(typ, name string) (Track, error) {
+	t := Track{Name: name, Type: typ}
+	switch typ {
+	case "synth":
+		t.Inst = "pluck"
+	case "drums":
+		t.Inst = "kit"
+	default:
+		return t, fmt.Errorf("unknown track type %q (use synth or drums)", typ)
+	}
+	t.fillDefaults()
+	return t, nil
+}
+
+func (t *Track) fillDefaults() {
+	if t.Inst == "pluck" && t.Pluck == nil {
+		t.Pluck = PluckToDisk(inst.DefaultPluck())
+	}
+	if t.Inst == "kit" && t.Kit == nil {
+		t.Kit = KitToDisk(inst.DefaultKit())
+	}
+}
+
+// NewInstrument builds the track's instrument at sample rate sr.
+func (t *Track) NewInstrument(sr float64) (inst.Instrument, error) {
+	switch t.Inst {
+	case "pluck":
+		pp, err := t.Pluck.Params()
+		if err != nil {
+			return nil, err
+		}
+		return inst.NewPluck(sr, pp), nil
+	case "kit":
+		kp, err := t.Kit.Params()
+		if err != nil {
+			return nil, err
+		}
+		return inst.NewKit(sr, kp), nil
+	}
+	return nil, fmt.Errorf("unknown instrument %q", t.Inst)
 }
 
 // Clip places a pattern on the timeline (ticks).
@@ -142,8 +188,11 @@ func (p *Project) Validate() error {
 		return fmt.Errorf("time signature %d/%d not supported (n/4 only for now)", p.TimeSig[0], p.TimeSig[1])
 	}
 	for i, t := range p.Tracks {
-		if t.Type != "synth" || t.Inst != "pluck" {
-			return fmt.Errorf("track %d %q: only synth/pluck tracks are supported in this build", i+1, t.Name)
+		switch {
+		case t.Type == "synth" && t.Inst == "pluck" && t.Pluck != nil:
+		case t.Type == "drums" && t.Inst == "kit" && t.Kit != nil:
+		default:
+			return fmt.Errorf("track %d %q: unsupported %s/%s track (this build has synth/pluck and drums/kit)", i+1, t.Name, t.Type, t.Inst)
 		}
 		for _, c := range t.Clips {
 			if _, ok := p.Patterns[c.Pattern]; !ok {
@@ -193,17 +242,16 @@ func Load(dir string) (*Project, error) {
 		p.Patterns[pat.Name] = pat
 	}
 	for i := range p.Tracks {
-		if p.Tracks[i].Inst == "pluck" && p.Tracks[i].Pluck == nil {
-			p.Tracks[i].Pluck = PluckToDisk(inst.DefaultPluck())
-		}
+		p.Tracks[i].fillDefaults()
 	}
 	return p, p.Validate()
 }
 
 type patternFile struct {
-	FormatVersion int    `toml:"format_version"`
-	Name          string `toml:"name"`
-	Length        int64  `toml:"length"`
+	FormatVersion int     `toml:"format_version"`
+	Name          string  `toml:"name"`
+	Length        int64   `toml:"length"`
+	Swing         float64 `toml:"swing"`
 	Notes         []struct {
 		Tick  int64  `toml:"tick"`
 		Len   int64  `toml:"len"`
@@ -228,7 +276,10 @@ func loadPattern(path string) (*seq.Pattern, error) {
 	if pf.Length <= 0 {
 		return nil, fmt.Errorf("%s: length must be > 0", filepath.Base(path))
 	}
-	pat := &seq.Pattern{Name: pf.Name, Len: pf.Length}
+	if pf.Swing < 0 || pf.Swing > 1 {
+		return nil, fmt.Errorf("%s: swing must be 0-1", filepath.Base(path))
+	}
+	pat := &seq.Pattern{Name: pf.Name, Len: pf.Length, Swing: pf.Swing}
 	for i, n := range pf.Notes {
 		pitch, err := ParseNote(n.Pitch)
 		if err != nil {
@@ -249,7 +300,11 @@ func EncodePattern(p *seq.Pattern) []byte {
 		return notes[i].Pitch < notes[j].Pitch
 	})
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "format_version = %d\nname = %q\nlength = %d\n\nnotes = [\n", FormatVersion, p.Name, p.Len)
+	fmt.Fprintf(&b, "format_version = %d\nname = %q\nlength = %d\n", FormatVersion, p.Name, p.Len)
+	if p.Swing != 0 {
+		fmt.Fprintf(&b, "swing = %s\n", strconv.FormatFloat(p.Swing, 'f', -1, 64))
+	}
+	b.WriteString("\nnotes = [\n")
 	for _, n := range notes {
 		fmt.Fprintf(&b, "  { tick = %d, len = %d, pitch = %q, vel = %d },\n", n.Tick, n.Len, NoteName(n.Pitch), n.Vel)
 	}
@@ -335,11 +390,11 @@ func (p *Project) BuildSong(sr float64) (*engine.Song, error) {
 		LoopEnd:   p.Loop.End,
 	}
 	for i, t := range p.Tracks {
-		params, err := t.Pluck.Params()
+		in, err := t.NewInstrument(sr)
 		if err != nil {
 			return nil, fmt.Errorf("track %q: %w", t.Name, err)
 		}
-		tr := engine.NewTrack(inst.NewPluck(sr, params), p.CompileTrack(i))
+		tr := engine.NewTrack(in, p.CompileTrack(i))
 		tr.Gain = dsp.DbToGain(t.VolumeDB)
 		tr.Pan, tr.Mute, tr.Solo = t.Pan, t.Mute, t.Solo
 		s.Tracks = append(s.Tracks, tr)

@@ -22,8 +22,24 @@ type Note struct {
 // Pattern is a reusable MIDI clip body.
 type Pattern struct {
 	Name  string
-	Len   int64 // loop length in ticks
+	Len   int64   // loop length in ticks
+	Swing float64 // 0 = straight, 1 = off-beat 16ths late by half a 16th
 	Notes []Note
+}
+
+// Sixteenth is one 16th note in ticks.
+const Sixteenth = PPQ / 4
+
+// swingShift returns how late a note at pattern tick t plays.
+func (p *Pattern) swingShift(t int64) int64 {
+	if p.Swing <= 0 || t%Sixteenth != 0 || (t/Sixteenth)%2 == 0 {
+		return 0
+	}
+	sw := p.Swing
+	if sw > 1 {
+		sw = 1
+	}
+	return int64(sw * Sixteenth / 2)
 }
 
 // Clip places a pattern on a track's timeline. If Len exceeds the pattern
@@ -65,7 +81,7 @@ func Compile(clips []Clip) []Event {
 				loopEnd = c.Len
 			}
 			for _, n := range p.Notes {
-				on := off + n.Tick
+				on := off + n.Tick + p.swingShift(n.Tick)
 				if n.Tick < 0 || n.Tick >= p.Len || on >= loopEnd || n.Len <= 0 {
 					continue
 				}

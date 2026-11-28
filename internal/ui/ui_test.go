@@ -85,7 +85,7 @@ func press(m Model, keys ...string) Model {
 
 func TestEditorLayoutFits(t *testing.T) {
 	for _, sz := range [][2]int{{100, 30}, {140, 40}} {
-		m := press(testModel(t, sz[0], sz[1]), "e")
+		m := press(testModel(t, sz[0], sz[1]), "j", "e")
 		if m.focus != focusEditor || m.roll.pattern != "bass1" {
 			t.Fatalf("editor not open on bass1: %+v", m.roll)
 		}
@@ -102,7 +102,7 @@ func TestEditorLayoutFits(t *testing.T) {
 }
 
 func TestEditorInsertReachesEngine(t *testing.T) {
-	m := press(testModel(t, 140, 40), "e")
+	m := press(testModel(t, 140, 40), "j", "e")
 	before := len(m.proj.Patterns["bass1"].Notes)
 	// Move off existing notes: cursor at tick 0 sits on A2; go up to an empty pitch.
 	m.roll.pitch = 90
@@ -123,7 +123,7 @@ func TestEditorInsertReachesEngine(t *testing.T) {
 	l, r := make([]float32, 64), make([]float32, 64)
 	m.eng.Process(l, r)
 	found := false
-	for _, ev := range m.song.Tracks[0].Events {
+	for _, ev := range m.song.Tracks[1].Events {
 		if ev.Pitch == 90 && ev.Kind == seq.NoteOn {
 			found = true
 		}
@@ -141,7 +141,7 @@ func TestEditorInsertReachesEngine(t *testing.T) {
 }
 
 func TestTabAndEsc(t *testing.T) {
-	m := press(testModel(t, 140, 40), "tab")
+	m := press(testModel(t, 140, 40), "j", "tab")
 	if m.focus != focusEditor {
 		t.Fatal("tab did not open editor")
 	}

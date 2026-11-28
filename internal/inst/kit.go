@@ -61,7 +61,7 @@ type KitParams struct {
 
 // DefaultKit is a punchy, slightly dry kit.
 func DefaultKit() KitParams {
-	k := KitParams{Gain: 0.8}
+	k := KitParams{Gain: 0.5}
 	lv := [NumPieces]float64{1, 0.7, 0.6, 0.35, 0.3, 0.6, 0.55}
 	for i := range k.Pieces {
 		k.Pieces[i] = PieceParams{Decay: 1, Level: lv[i]}

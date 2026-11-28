@@ -12,7 +12,14 @@
 Tracks, built-in synths, a drum grid, a piano roll, a mixer, and WAV export —
 GarageBand's sketch-a-song-fast loop, without leaving the shell.
 
-Status: pre-alpha. Nothing to run yet; see the spec.
+Status: pre-alpha. The engine, project files, and headless render work; the
+terminal UI does not exist yet.
+
+```sh
+go build ./cmd/shed
+./shed new demo                  # starter song: bass + keys, Am-F-C-G
+./shed render demo.shed -o demo.wav
+```
 
 - [Specification](docs/SPEC.md)
 - [Branding](docs/BRANDING.md)

@@ -19,8 +19,12 @@ type probe struct {
 	hits  []string
 }
 
-func (p *probe) NoteOn(pitch, vel int) { p.hits = append(p.hits, fmt.Sprintf("on %d @%d", pitch, p.frame)) }
-func (p *probe) NoteOff(pitch int)     { p.hits = append(p.hits, fmt.Sprintf("off %d @%d", pitch, p.frame)) }
+func (p *probe) NoteOn(pitch, vel int) {
+	p.hits = append(p.hits, fmt.Sprintf("on %d @%d", pitch, p.frame))
+}
+func (p *probe) NoteOff(pitch int) {
+	p.hits = append(p.hits, fmt.Sprintf("off %d @%d", pitch, p.frame))
+}
 func (p *probe) AllOff()               {}
 func (p *probe) Render(l, r []float32) { p.frame += int64(len(l)) }
 

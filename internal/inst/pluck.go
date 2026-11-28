@@ -32,7 +32,7 @@ func DefaultPluck() PluckParams {
 		Cutoff: 600, Res: 0.25, EnvAmt: 3.5,
 		FAttack: 0.001, FDecay: 0.25, FSustain: 0.2, FRelease: 0.2,
 		Attack: 0.002, Decay: 0.4, Sustain: 0.5, Release: 0.15,
-		Gain: 0.3,
+		Gain: 0.5,
 	}
 }
 

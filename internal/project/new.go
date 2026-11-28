@@ -34,14 +34,14 @@ func NewStarter(name string) *Project {
 	keysP := inst.DefaultPluck()
 	keysP.Osc1, keysP.Osc2, keysP.Detune, keysP.Mix = dsp.Triangle, dsp.Saw, 9, 0.3
 	keysP.Cutoff, keysP.EnvAmt, keysP.Attack, keysP.Decay, keysP.Sustain, keysP.Release = 900, 2, 0.01, 1.2, 0.35, 0.4
-	keysP.Gain = 0.18
+	keysP.Gain = 0.3
 	return &Project{
 		FormatVersion: FormatVersion,
 		Name:          name,
 		BPM:           100,
 		TimeSig:       [2]int{4, 4},
 		Key:           "A min",
-		MasterDB:      -3,
+		MasterDB:      -1,
 		Loop:          Loop{Enabled: true, Start: 0, End: 4 * bar},
 		Tracks: []Track{
 			{Name: "Bass", Type: "synth", Inst: "pluck", Pluck: PluckToDisk(inst.DefaultPluck()),

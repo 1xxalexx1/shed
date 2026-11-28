@@ -230,18 +230,18 @@ func (m *Model) rebuildSong(tracks []*engine.Track) {
 
 func (m *Model) trackCommand(args []string) {
 	if len(args) == 0 {
-		m.status = "Usage: :track add pluck|pad|fm|drums [name], :track rm, :track rename NAME"
+		m.status = "Usage: :track add pluck|pad|fm|drums|sampler [name], :track rm, :track rename NAME"
 		return
 	}
 	switch args[0] {
 	case "add":
 		if len(args) < 2 {
-			m.status = "Usage: :track add pluck|pad|fm|drums [name]"
+			m.status = "Usage: :track add pluck|pad|fm|drums|sampler [name]"
 			return
 		}
 		name := strings.Join(args[2:], " ")
 		if name == "" {
-			name = map[string]string{"synth": "Synth", "pluck": "Pluck", "pad": "Pad", "fm": "FM", "drums": "Drums", "kit": "Drums"}[args[1]]
+			name = map[string]string{"synth": "Synth", "pluck": "Pluck", "pad": "Pad", "fm": "FM", "drums": "Drums", "kit": "Drums", "sampler": "Sampler"}[args[1]]
 			if name == "" {
 				name = "Track"
 			}
@@ -251,7 +251,7 @@ func (m *Model) trackCommand(args []string) {
 			m.status = err.Error()
 			return
 		}
-		in, err := t.NewInstrument(m.timing.SampleRate)
+		in, err := m.proj.NewInstrument(&t, m.timing.SampleRate)
 		if err != nil {
 			m.status = err.Error()
 			return
@@ -261,6 +261,9 @@ func (m *Model) trackCommand(args []string) {
 		m.rebuildSong(tracks)
 		m.sel = len(m.proj.Tracks) - 1
 		m.status = fmt.Sprintf("Added %s track %q. Press n to make a clip.", args[1], name)
+		if t.Type == "sampler" {
+			m.status = fmt.Sprintf("Added sampler %q. Load a WAV with :sample path/to/file.wav", name)
+		}
 	case "rm":
 		if len(m.proj.Tracks) <= 1 {
 			m.status = "A song needs at least one track."

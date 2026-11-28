@@ -22,6 +22,10 @@ func (p *Project) Clone() *Project {
 			v := *t.FM
 			t.FM = &v
 		}
+		if t.Sampler != nil {
+			v := *t.Sampler
+			t.Sampler = &v
+		}
 		if t.Kit != nil {
 			v := *t.Kit
 			t.Kit = &v

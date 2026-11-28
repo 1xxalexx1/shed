@@ -124,6 +124,9 @@ func cmdRender(args []string) error {
 	if err != nil {
 		return fmt.Errorf("couldn't open %s: %w", dir, err)
 	}
+	for _, w := range p.Warnings {
+		fmt.Fprintln(os.Stderr, "shed: warning:", w)
+	}
 	start, end := int64(0), p.Length()
 	if *loopOnly {
 		if p.Loop.End <= p.Loop.Start {
@@ -186,6 +189,12 @@ func cmdOpen(dir string) error {
 	}
 	defer out.Close()
 	m := ui.New(p, dir, eng, song)
+	if len(p.Warnings) > 0 && note == "" {
+		note = p.Warnings[0]
+		if len(p.Warnings) > 1 {
+			note += fmt.Sprintf(" (+%d more)", len(p.Warnings)-1)
+		}
+	}
 	if isNew {
 		m = m.Unsaved()
 		if note == "" {

@@ -85,6 +85,8 @@ func instMatches(in inst.Instrument, name string) bool {
 		return name == "fm"
 	case *inst.Kit:
 		return name == "kit"
+	case *inst.Sampler:
+		return name == "sampler"
 	}
 	return false
 }
@@ -95,7 +97,8 @@ type trackUpdate struct {
 	ev         []seq.Event
 	gain, pan  float64
 	mute, solo bool
-	params     any // runtime instrument params, see project.Track.RuntimeParams
+	params     any          // runtime instrument params, see project.Track.RuntimeParams
+	sample     *inst.Sample // sampler tracks: the sample to play
 	fx         fxSync
 }
 
@@ -156,6 +159,9 @@ func (m *Model) trackUpdate(i int) trackUpdate {
 	if rp, err := t.RuntimeParams(); err == nil {
 		u.params = rp
 	}
+	if t.Sampler != nil {
+		u.sample = m.proj.Samples[t.Sampler.File]
+	}
 	return u
 }
 
@@ -165,6 +171,10 @@ func (u *trackUpdate) apply(e *engine.Engine) {
 	u.fx.apply(&u.tr.Inserts)
 	if u.params != nil {
 		inst.ApplyParams(u.tr.Inst, u.params)
+	}
+	if s, ok := u.tr.Inst.(*inst.Sampler); ok {
+		s.AllOff()
+		s.S = u.sample
 	}
 }
 
@@ -187,7 +197,7 @@ func (m *Model) syncEngine() {
 				tracks = append(tracks, m.song.Tracks[i])
 				continue
 			}
-			in, err := p.Tracks[i].NewInstrument(m.timing.SampleRate)
+			in, err := p.NewInstrument(&p.Tracks[i], m.timing.SampleRate)
 			if err != nil {
 				m.status = "Couldn't rebuild track: " + err.Error()
 				return

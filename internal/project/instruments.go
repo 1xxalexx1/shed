@@ -10,7 +10,7 @@ import (
 )
 
 // Instruments lists the synth instrument names, then the drum kit.
-var Instruments = []string{"pluck", "pad", "fm", "kit"}
+var Instruments = []string{"pluck", "pad", "fm", "kit", "sampler"}
 
 // Pad is the on-disk form of inst.PadParams.
 type Pad struct {
@@ -70,8 +70,10 @@ func NewTrack(kind, name string) (Track, error) {
 		t.Type, t.Inst = "synth", kind
 	case "drums", "kit":
 		t.Type, t.Inst = "drums", "kit"
+	case "sampler":
+		t.Type, t.Inst = "sampler", "sampler"
 	default:
-		return t, fmt.Errorf("unknown track kind %q (use pluck, pad, fm, or drums)", kind)
+		return t, fmt.Errorf("unknown track kind %q (use pluck, pad, fm, drums, or sampler)", kind)
 	}
 	t.fillDefaults()
 	return t, nil
@@ -87,6 +89,8 @@ func (t *Track) fillDefaults() {
 		t.FM = FMToDisk(inst.DefaultFM())
 	case t.Inst == "kit" && t.Kit == nil:
 		t.Kit = KitToDisk(inst.DefaultKit())
+	case t.Inst == "sampler" && t.Sampler == nil:
+		t.Sampler = SamplerToDisk(inst.DefaultSampler(), "")
 	}
 }
 
@@ -118,11 +122,27 @@ func (t *Track) RuntimeParams() (any, error) {
 		return t.FM.Params(), nil
 	case "kit":
 		return t.Kit.Params()
+	case "sampler":
+		return t.Sampler.Params()
 	}
 	return nil, fmt.Errorf("unknown instrument %q", t.Inst)
 }
 
-// NewInstrument builds the track's instrument at sample rate sr.
+// NewInstrument builds track t's instrument at sample rate sr, using the
+// project's sample cache for sampler tracks.
+func (p *Project) NewInstrument(t *Track, sr float64) (inst.Instrument, error) {
+	if t.Inst == "sampler" {
+		sp, err := t.Sampler.Params()
+		if err != nil {
+			return nil, err
+		}
+		return inst.NewSampler(sr, sp, p.Samples[t.Sampler.File]), nil
+	}
+	return t.NewInstrument(sr)
+}
+
+// NewInstrument builds the track's instrument at sample rate sr. Sampler
+// tracks need the project's sample cache: use Project.NewInstrument.
 func (t *Track) NewInstrument(sr float64) (inst.Instrument, error) {
 	rp, err := t.RuntimeParams()
 	if err != nil {
@@ -137,6 +157,8 @@ func (t *Track) NewInstrument(sr float64) (inst.Instrument, error) {
 		return inst.NewFM(sr, p), nil
 	case inst.KitParams:
 		return inst.NewKit(sr, p), nil
+	case inst.SamplerParams:
+		return inst.NewSampler(sr, p, nil), nil
 	}
 	return nil, fmt.Errorf("unknown instrument %q", t.Inst)
 }
@@ -215,6 +237,8 @@ func (t *Track) Params() []InstParam {
 			num("Amp", "Release", "s", 0, 5, 0.01, &f.Release),
 			num("Amp", "Gain", "dB", -36, 6, 0.5, &f.GainDB),
 		}
+	case "sampler":
+		return samplerParams(t.Sampler)
 	case "kit":
 		k := t.Kit
 		out := []InstParam{num("Kit", "Kit gain", "dB", -36, 6, 0.5, &k.GainDB)}
@@ -326,6 +350,22 @@ func Presets(instrument string) []Preset {
 			}),
 			fmPreset("Marimba", func(p *inst.FMParams) {
 				p.Ratio, p.Index, p.IndexDecay, p.Decay, p.Sustain, p.Release = 4, 2.5, 0.05, 0.5, 0, 0.3
+			}),
+		}
+	case "sampler":
+		keep := func(name string, f func(*inst.SamplerParams)) Preset {
+			return Preset{name, func(t *Track) {
+				p := inst.DefaultSampler()
+				f(&p)
+				file := t.Sampler.File
+				t.Sampler = SamplerToDisk(p, file)
+			}}
+		}
+		return []Preset{
+			keep("Chromatic", func(*inst.SamplerParams) {}),
+			keep("One-shot", func(p *inst.SamplerParams) { p.Chromatic, p.Release = false, 0.05 }),
+			keep("Looped pad", func(p *inst.SamplerParams) {
+				p.Loop, p.LoopStart, p.LoopEnd, p.Attack, p.Release = true, 0.2, 0.8, 0.3, 1
 			}),
 		}
 	case "kit":

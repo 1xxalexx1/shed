@@ -3,6 +3,8 @@ package ui
 import (
 	"fmt"
 	"math"
+	"os"
+	"path/filepath"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -31,6 +33,43 @@ func (m *Model) openInstPanel() {
 	m.edKind, m.focus = edInst, focusEditor
 }
 
+// loadSample imports a WAV into the selected sampler track (:sample PATH).
+func (m *Model) loadSample(path string) {
+	if len(m.proj.Tracks) == 0 {
+		return
+	}
+	ti := m.sel
+	t := &m.proj.Tracks[ti]
+	if t.Type != "sampler" {
+		m.status = "Select a sampler track first (:track add sampler)."
+		return
+	}
+	rel, err := m.proj.ImportSample(m.dir, expandHome(path))
+	if err != nil {
+		m.status = "Couldn't load sample: " + err.Error()
+		return
+	}
+	t.Sampler.File = rel
+	smp := m.proj.Samples[rel]
+	if sp, ok := m.song.Tracks[ti].Inst.(*inst.Sampler); ok {
+		m.send(func(*engine.Engine) {
+			sp.AllOff()
+			sp.S = smp
+		})
+	}
+	m.dirty = true
+	m.status = fmt.Sprintf("Loaded %s into %s.", rel, t.Name)
+}
+
+func expandHome(p string) string {
+	if strings.HasPrefix(p, "~/") {
+		if h, err := os.UserHomeDir(); err == nil {
+			return filepath.Join(h, p[2:])
+		}
+	}
+	return p
+}
+
 // pushInst sends the track's current instrument params to the engine.
 func (m *Model) pushInst(ti int) {
 	rp, err := m.proj.Tracks[ti].RuntimeParams()
@@ -54,7 +93,7 @@ func (m *Model) setInstrument(name string) {
 		m.status = err.Error()
 		return
 	}
-	in, err := t.NewInstrument(m.timing.SampleRate)
+	in, err := m.proj.NewInstrument(t, m.timing.SampleRate)
 	if err != nil {
 		m.status = err.Error()
 		return
@@ -149,7 +188,16 @@ func (m *Model) instView(w, h int) string {
 		return strings.Repeat(" ", w)
 	}
 	t := &m.proj.Tracks[x.track]
-	lines := []string{pad(sTitle.Render("Instrument")+sMuted.Render(fmt.Sprintf(" — %s (%s)   j/k param · h/l adjust · H/L ×10 · p presets · a audition", t.Name, t.Inst)), w)}
+	desc := t.Inst
+	if t.Sampler != nil {
+		desc = "sampler: " + t.Sampler.File
+		if t.Sampler.File == "" {
+			desc = "sampler: no sample, use :sample FILE.wav"
+		} else if m.proj.Samples[t.Sampler.File] == nil {
+			desc += " (missing)"
+		}
+	}
+	lines := []string{pad(sTitle.Render("Instrument")+sMuted.Render(fmt.Sprintf(" — %s (%s)   j/k param · h/l adjust · H/L ×10 · p presets · a audition", t.Name, desc)), w)}
 	rows := h - 1
 	if x.presets {
 		lines[0] = pad(sTitle.Render("Presets")+sMuted.Render(fmt.Sprintf(" — %s   enter load · esc back", t.Inst)), w)

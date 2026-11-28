@@ -38,6 +38,14 @@ type Project struct {
 
 	// Patterns are stored one per file under patterns/, keyed by name.
 	Patterns map[string]*seq.Pattern `toml:"-"`
+	// Samples caches decoded audio by project-relative path. Samples are
+	// immutable, so clones share it.
+	Samples map[string]*inst.Sample `toml:"-"`
+	// Dir is where the project (and its samples) currently live; "" for a
+	// song that was never saved.
+	Dir string `toml:"-"`
+	// Warnings are non-fatal problems found while loading.
+	Warnings []string `toml:"-"`
 }
 
 // Loop is the loop region in ticks.
@@ -60,6 +68,7 @@ type Track struct {
 	Pad      *Pad     `toml:"pad,omitempty"`
 	FM       *FM      `toml:"fm,omitempty"`
 	Kit      *Kit     `toml:"kit,omitempty"`
+	Sampler  *Sampler `toml:"sampler,omitempty"`
 	Effects  []Effect `toml:"effects,omitempty"`
 	Clips    []Clip   `toml:"clips"`
 }
@@ -160,6 +169,7 @@ func (p *Project) Validate() error {
 		case t.Type == "synth" && t.Inst == "pad" && t.Pad != nil:
 		case t.Type == "synth" && t.Inst == "fm" && t.FM != nil:
 		case t.Type == "drums" && t.Inst == "kit" && t.Kit != nil:
+		case t.Type == "sampler" && t.Inst == "sampler" && t.Sampler != nil:
 		default:
 			return fmt.Errorf("track %d %q: unsupported %s/%s track (this build has synth with pluck, pad, or fm, and drums with kit)", i+1, t.Name, t.Type, t.Inst)
 		}
@@ -216,6 +226,8 @@ func Load(dir string) (*Project, error) {
 	for i := range p.Tracks {
 		p.Tracks[i].fillDefaults()
 	}
+	p.Dir = dir
+	p.loadSamples(dir)
 	return p, p.Validate()
 }
 
@@ -291,6 +303,11 @@ func (p *Project) Save(dir string) error {
 	if err := p.Validate(); err != nil {
 		return err
 	}
+	if p.Dir != "" && p.Dir != dir {
+		if err := p.copySamples(p.Dir, dir); err != nil {
+			return fmt.Errorf("copying samples: %w", err)
+		}
+	}
 	if err := os.MkdirAll(filepath.Join(dir, "patterns"), 0o755); err != nil {
 		return err
 	}
@@ -322,6 +339,7 @@ func (p *Project) Save(dir string) error {
 			os.Remove(f)
 		}
 	}
+	p.Dir = dir
 	return nil
 }
 
@@ -362,7 +380,7 @@ func (p *Project) BuildSong(sr float64) (*engine.Song, error) {
 		LoopEnd:   p.Loop.End,
 	}
 	for i, t := range p.Tracks {
-		in, err := t.NewInstrument(sr)
+		in, err := p.NewInstrument(&p.Tracks[i], sr)
 		if err != nil {
 			return nil, fmt.Errorf("track %q: %w", t.Name, err)
 		}

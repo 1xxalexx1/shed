@@ -106,6 +106,12 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 		return m.export(f[1:])
 	case "track":
 		m.trackCommand(f[1:])
+	case "sample":
+		if len(f) < 2 {
+			m.status = "Usage: :sample path/to/file.wav"
+			break
+		}
+		m.loadSample(strings.Join(f[1:], " "))
 	case "inst":
 		if len(f) != 2 {
 			m.status = "Usage: :inst pluck|pad|fm"

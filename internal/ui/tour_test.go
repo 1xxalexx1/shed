@@ -26,7 +26,7 @@ func TestReadmeTour(t *testing.T) {
 	if m.edKind != edRoll || m.roll.pattern != "bass1" {
 		t.Fatal("j, enter did not open the bass piano roll")
 	}
-	m = press(m, " ") // stop, so typing step-enters at the cursor
+	m = press(m, " ")    // stop, so typing step-enters at the cursor
 	m.roll.cur = 3 * 960 // an empty spot in the bass pattern
 	before := len(m.proj.Patterns["bass1"].Notes)
 	m = press(m, "K", "a", "s", "d", "f")

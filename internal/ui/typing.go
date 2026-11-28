@@ -69,7 +69,7 @@ func (m *Model) typingKey(k string) (tea.Cmd, bool) {
 			return nil, false
 		}
 		pitch = inst.PieceInfo[pc].Note
-		if m.focus == focusEditor && m.edKind == edDrums {
+		if m.focus == focusEditor && m.edKind == edDrums && !m.recLive() {
 			m.drum.row = pc
 			m.typeIntoDrums()
 		}
@@ -79,9 +79,13 @@ func (m *Model) typingKey(k string) (tea.Cmd, bool) {
 			return nil, false
 		}
 		pitch = min(127, (m.octave+1)*12+semi)
-		if m.focus == focusEditor && m.edKind == edRoll {
+		if m.focus == focusEditor && m.edKind == edRoll && !m.recLive() {
 			m.typeIntoRoll(pitch)
 		}
+	}
+	if m.recLive() {
+		ti = m.rec.track
+		m.recordOn(pitch, m.typeVel, false)
 	}
 	return m.audition(ti, pitch), true
 }

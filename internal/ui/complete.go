@@ -8,7 +8,7 @@ import (
 )
 
 // commandNames are the : commands offered by tab completion.
-var commandNames = []string{"bpm", "export", "inst", "loop", "q", "q!", "recover", "redo", "sample", "track", "undo", "w", "wq"}
+var commandNames = []string{"bpm", "countin", "export", "inst", "loop", "metro", "q", "q!", "quantize", "recover", "redo", "sample", "track", "undo", "w", "wq"}
 
 // completion is the state of an in-progress tab completion: repeated tabs
 // cycle through cands, replacing the last word of the line.
@@ -35,6 +35,10 @@ func candidates(line string) (base string, word string, out []string) {
 		pool = []string{"add", "rename", "rm"}
 	case len(f) == 3 && f[0] == "track" && f[1] == "add":
 		pool = []string{"drums", "fm", "pad", "pluck", "sampler", "wave"}
+	case len(f) == 2 && f[0] == "metro":
+		pool = []string{"off", "on"}
+	case len(f) == 2 && f[0] == "quantize":
+		pool = []string{"1/16", "1/32", "1/4", "1/8", "off"}
 	case len(f) == 2 && f[0] == "inst":
 		pool = []string{"fm", "pad", "pluck", "wave"}
 	case len(f) == 2 && f[0] == "export":

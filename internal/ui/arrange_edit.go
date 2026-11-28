@@ -114,9 +114,9 @@ func (m *Model) arrangeKey(k string) bool {
 		return true
 	case "n":
 		start := m.acur / m.bar() * m.bar()
-		n := 4 * m.bar()
 		moved := false
-		if !m.fits(ti, start, n, -1) {
+		ci := m.newClipAt(ti, start)
+		if ci < 0 {
 			// No room at the cursor: put it after the track's last clip.
 			var end int64
 			for _, c := range t.Clips {
@@ -124,14 +124,9 @@ func (m *Model) arrangeKey(k string) bool {
 			}
 			start = (end + m.bar() - 1) / m.bar() * m.bar()
 			moved = true
+			ci = m.newClipAt(ti, start)
 		}
-		name := m.uniquePattern(t.Name)
-		plen := n
-		if t.Type == "drums" {
-			plen = m.bar()
-		}
-		m.proj.Patterns[name] = &seq.Pattern{Name: name, Len: plen}
-		t.Clips = append(t.Clips, project.Clip{Start: start, Length: n, Pattern: name})
+		name := t.Clips[ci].Pattern
 		m.acur = start
 		m.status = "New clip " + name + ". Press enter to edit it."
 		if moved {

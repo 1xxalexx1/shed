@@ -15,7 +15,8 @@ type helpSection struct {
 var helpGlobal = helpSection{"Anywhere", [][2]string{
 	{"space", "play / stop"}, {"0", "back to start"}, {"g", "play from cursor"},
 	{"o", "loop on/off"}, {"tab", "switch pane"}, {"esc", "back / close"},
-	{"i", "musical typing (esc stops)"}, {"ctrl+z / ctrl+y", "undo / redo"},
+	{"i", "musical typing (esc stops)"}, {"R", "record (count-in, then play)"},
+	{"C", "metronome click"}, {"ctrl+z / ctrl+y", "undo / redo"},
 	{"ctrl+s", "save"}, {":", "command line"}, {"?", "this help"}, {"q", "quit"},
 }}
 
@@ -65,6 +66,7 @@ var helpCommands = helpSection{"Commands", [][2]string{
 	{":track add KIND [name]", "pluck pad fm wave drums sampler"}, {":track rm | rename NAME", ""},
 	{":inst pluck|pad|fm|wave", "swap instrument"}, {":sample FILE.wav", "load into sampler track"},
 	{":undo  :redo", ""}, {":recover", "load a newer autosave"},
+	{":metro on|off", ""}, {":countin 0-4", "bars before recording"}, {":quantize 1/16|off", "record quantize"},
 }}
 
 func (m Model) helpSections() []helpSection {

@@ -30,6 +30,7 @@ type Track struct {
 	Inserts []fx.Effect
 
 	idx    int
+	skipOn int64 // note-ons before this frame are ignored (see MergeEvents)
 	bl, br [MaxBlock]float32
 	peak   atomic.Uint32 // float32 bits, max since last read
 }
@@ -63,6 +64,7 @@ type Song struct {
 	Loop          bool
 	LoopStart     int64 // ticks
 	LoopEnd       int64 // ticks
+	Beats         int   // beats per bar, for the metronome accent (0 = 4)
 }
 
 // Engine is the block renderer. Process is called from exactly one goroutine
@@ -78,6 +80,14 @@ type Engine struct {
 	posAtomic  atomic.Int64
 	playAtomic atomic.Bool
 	masterPeak atomic.Uint32
+
+	// Metronome and count-in. Clicks are added after the master bus.
+	metro       bool
+	ck          click
+	ckBuf       [MaxBlock]float32
+	counting    int64 // count-in frames left
+	countPos    int64 // count-in frames elapsed
+	countAtomic atomic.Int64
 }
 
 // New returns an engine at sample rate sr playing song (may be nil).
@@ -135,6 +145,8 @@ func (e *Engine) Play() { e.playing = true; e.playAtomic.Store(true) }
 func (e *Engine) Stop() {
 	e.playing = false
 	e.playAtomic.Store(false)
+	e.counting = 0
+	e.countAtomic.Store(0)
 	if e.song != nil {
 		for _, t := range e.song.Tracks {
 			t.Inst.AllOff()
@@ -169,6 +181,7 @@ func (e *Engine) seek(frame int64) {
 			i++
 		}
 		t.idx = i
+		t.skipOn = 0
 	}
 }
 
@@ -210,6 +223,24 @@ func (e *Engine) SetEvents(t *Track, ev []seq.Event) {
 	t.idx = i
 }
 
+// MergeEvents swaps in events while recording: unlike SetEvents it does not
+// release held notes, and it ignores note-ons in the next skip ticks so a
+// note recorded just ahead of the playhead (by quantize) doesn't sound a
+// second time. Note-offs still fire, so nothing can hang. Audio thread only.
+func (e *Engine) MergeEvents(t *Track, ev []seq.Event, skip int64) {
+	t.Events = ev
+	if e.song == nil {
+		return
+	}
+	tm := e.song.Timing
+	i := seq.SearchTick(ev, tm.FrameToTick(e.pos))
+	for i < len(ev) && tm.TickToFrame(ev[i].Tick) < e.pos {
+		i++
+	}
+	t.idx = i
+	t.skipOn = tm.TickToFrame(tm.FrameToTick(e.pos) + skip)
+}
+
 // Process renders len(l) frames into l and r (overwriting them).
 func (e *Engine) Process(l, r []float32) {
 	for {
@@ -243,8 +274,25 @@ func (e *Engine) block(l, r []float32) {
 		clear(t.bl[:n])
 		clear(t.br[:n])
 	}
-	if !e.playing {
-		e.renderTracks(0, n, false)
+	clear(e.ckBuf[:n])
+	start := 0
+	if e.counting > 0 {
+		// Count-in: clicks only; instruments keep rendering their tails.
+		cnt := int(min(int64(n), e.counting))
+		e.countClicks(0, cnt)
+		e.renderTracks(0, cnt, false)
+		e.counting -= int64(cnt)
+		e.countAtomic.Store(e.counting)
+		start = cnt
+		if e.counting == 0 {
+			e.Play()
+		}
+	}
+	if start == n {
+		// whole block was count-in
+	} else if !e.playing {
+		e.renderTracks(start, n-start, false)
+		e.renderClick(e.ckBuf[start:n])
 	} else {
 		looping := s.Loop && s.LoopEnd > s.LoopStart
 		var ls, le int64
@@ -254,7 +302,7 @@ func (e *Engine) block(l, r []float32) {
 				e.Locate(ls)
 			}
 		}
-		off := 0
+		off := start
 		for off < n {
 			cnt := n - off
 			if looping {
@@ -263,6 +311,11 @@ func (e *Engine) block(l, r []float32) {
 				}
 			}
 			e.renderTracks(off, cnt, true)
+			if e.metro {
+				e.songClicks(off, cnt)
+			} else {
+				e.renderClick(e.ckBuf[off : off+cnt])
+			}
 			e.pos += int64(cnt)
 			off += cnt
 			if looping && e.pos >= le {
@@ -293,7 +346,9 @@ func (e *Engine) renderTracks(off, cnt int, seqOn bool) {
 					cur = at
 				}
 				if ev.Kind == seq.NoteOn {
-					t.Inst.NoteOn(int(ev.Pitch), int(ev.Vel))
+					if f >= t.skipOn {
+						t.Inst.NoteOn(int(ev.Pitch), int(ev.Vel))
+					}
 				} else {
 					t.Inst.NoteOff(int(ev.Pitch))
 				}
@@ -345,8 +400,8 @@ func (e *Engine) mix(l, r []float32) {
 	m := float32(s.Master)
 	var pk float32
 	for i := 0; i < n; i++ {
-		l[i] *= m
-		r[i] *= m
+		l[i] = l[i]*m + e.ckBuf[i]
+		r[i] = r[i]*m + e.ckBuf[i]
 		pk = max(pk, abs32(l[i]), abs32(r[i]))
 	}
 	for {

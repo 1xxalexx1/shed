@@ -58,6 +58,10 @@ the shell.
   delay, reverb.
 - **Musical typing**: press `i` and the home row is a keyboard. Step-enter
   notes into the piano roll or drum grid, or play along while it loops.
+- **Recording**: `R` counts in (1 bar by default) and records what you play
+  into the selected track, quantized to 1/16 unless you say otherwise; with
+  the loop on, every pass overdubs. `C` toggles the metronome. A whole take
+  is one undo step.
 - **Undo/redo** (200 steps), **autosave** with recovery, vim-style `:`
   commands with tab completion (including file paths), and `?` help for
   whatever pane you're in.
@@ -115,7 +119,8 @@ shed new NAME                      create NAME.shed/ on disk without opening it
 Inside the app: `:w [name]`, `:q`, `:wq`, `:bpm 96`, `:loop 1 5`,
 `:export [file.wav]`, `:export stems`, `:track add pluck|pad|fm|wave|drums|sampler [name]`,
 `:track rm`, `:track rename NAME`, `:inst pluck|pad|fm|wave`, `:sample FILE.wav`,
-`:undo`, `:redo`, `:recover`.
+`:undo`, `:redo`, `:recover`, `:metro on|off`, `:countin BARS`,
+`:quantize off|1/4|1/8|1/16|1/32`.
 
 ## Project format
 
@@ -151,7 +156,7 @@ Pre-alpha, but it makes music. Milestones from the [spec](docs/SPEC.md):
 - [x] M1 Beep: transport, synth track, piano roll, save/load, WAV export
 - [x] M2 Beat: drum kit and grid, multiple tracks, clip editing, loops
 - [x] M3 Band: mixer, effects, pad, fm, sampler, musical typing, undo/redo
-- [ ] M4 Booth: audio and MIDI recording, metronome, count-in (stems are done)
+- [ ] M4 Booth: audio and MIDI recording, metronome, count-in (stems, metronome, count-in and note recording are done)
 - [ ] M5 Polish: themes, config file, release binaries
 
 The engine renders offline with the same code as live playback, so exports

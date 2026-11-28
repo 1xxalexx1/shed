@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/1xxalexx1/shed/internal/fx"
@@ -234,5 +235,33 @@ func TestSetTimingReachesInstruments(t *testing.T) {
 	e.SetTiming(seq.Timing{BPM: 87, SampleRate: sr})
 	if tp.bpm != 87 {
 		t.Fatalf("instrument tempo %v", tp.bpm)
+	}
+}
+
+type offProbe struct{ probe }
+
+func (p *offProbe) AllOff() { p.hits = append(p.hits, "alloff") }
+
+func TestMergeEventsKeepsNotesAndSkips(t *testing.T) {
+	p := &offProbe{}
+	tr := NewTrack(p, nil)
+	song := &Song{Timing: seq.Timing{BPM: 120, SampleRate: sr}, Tracks: []*Track{tr}, Master: 1}
+	e := New(sr, song)
+	e.Play()
+	l, r := make([]float32, 480), make([]float32, 480)
+	e.Process(l, r) // pos = 480 frames = 20 ticks at 120 BPM
+	ev := []seq.Event{
+		{Tick: 40, Kind: seq.NoteOn, Pitch: 60, Vel: 100},  // inside the skip window
+		{Tick: 100, Kind: seq.NoteOff, Pitch: 60},          // still fires
+		{Tick: 400, Kind: seq.NoteOn, Pitch: 62, Vel: 100}, // after it: plays
+	}
+	p.hits = nil
+	e.MergeEvents(tr, ev, 240)
+	for i := 0; i < 20; i++ {
+		e.Process(l, r)
+	}
+	got := strings.Join(p.hits, ",")
+	if strings.Contains(got, "on 60") || !strings.Contains(got, "off 60") || !strings.Contains(got, "on 62") || strings.Contains(got, "alloff") {
+		t.Fatalf("hits %s", got)
 	}
 }

@@ -84,6 +84,9 @@ type Model struct {
 	timing  seq.Timing // UI copy; the engine's copy is changed by command
 
 	cmdOn     bool
+	rec       recState
+	counting  bool  // count-in running (from the engine)
+	countLeft int64 // count-in frames left
 	comp      completion
 	cmdBuf    string
 	quitArmed bool
@@ -101,7 +104,7 @@ func New(p *project.Project, dir string, eng *engine.Engine, song *engine.Song) 
 	return Model{
 		fxKinds: kinds,
 		proj:    p, dir: dir, eng: eng, song: song, timing: song.Timing,
-		zoom: seq.PPQ, octave: 4, typeVel: 100,
+		zoom: seq.PPQ, octave: 4, typeVel: 100, rec: defaultRec(),
 		meters: make([]float32, len(p.Tracks)),
 		status: "Press space to play.",
 	}
@@ -122,6 +125,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tickMsg:
 		m.playing = m.eng.Playing()
 		m.pos = m.eng.Position()
+		m.countLeft = m.eng.CountIn()
+		m.counting = m.countLeft > 0
+		if m.rec.on && (m.playing || m.counting) {
+			m.rec.running = true
+		} else if m.rec.on && m.rec.running {
+			m.stopRecord() // transport stopped some other way
+		}
 		for i, t := range m.song.Tracks {
 			if i < len(m.meters) {
 				m.meters[i] = max(t.TakePeak(), m.meters[i]*0.8)
@@ -176,7 +186,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		before := m.proj.Clone()
 		nm, cmd := m.handleKey(msg)
 		mm := nm.(Model)
-		if !reflect.DeepEqual(before, mm.proj) && mm.proj == m.proj {
+		if !mm.rec.on && !m.rec.on && !reflect.DeepEqual(before, mm.proj) && mm.proj == m.proj {
 			mm.hist.push(before)
 		}
 		return mm, cmd
@@ -332,8 +342,21 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case ":":
 		m.cmdOn, m.cmdBuf = true, ""
 		return m, nil
+	case "R":
+		m.toggleRecord()
+		return m, nil
+	case "C":
+		m.setMetro(!m.rec.metro)
+		return m, nil
 	case " ":
+		if m.counting {
+			m.send(func(e *engine.Engine) { e.Stop() })
+			m.counting, m.playing = false, false
+			m.stopRecord()
+			return m, nil
+		}
 		if m.playing {
+			m.stopRecord()
 			m.send(func(e *engine.Engine) { e.Stop() })
 		} else {
 			m.send(func(e *engine.Engine) { e.Play() })
@@ -460,13 +483,13 @@ func (m Model) topBar() string {
 	if m.typing {
 		keysOn = sRec.Render(m.typingLabel()) + "  "
 	}
-	right := keysOn + tr + " " + sHead.Render(pos.String()) + " " + loop + " " + meter(m.master, 8)
+	right := m.recLabel() + keysOn + tr + " " + sHead.Render(pos.String()) + " " + loop + " " + meter(m.master, 8)
 	gap := m.w - lipgloss.Width(left) - lipgloss.Width(right) - 2
 	return " " + left + strings.Repeat(" ", max(1, gap)) + right + " "
 }
 
 func (m Model) statusBar() string {
-	keys := []string{"space", "play", "enter", "edit", "N", "new track", "n", "new clip", "J/K", "move track", "alt+hjkl", "move clip", "i", "typing", "d", "dup", "x", "del", "t", "split", ",/.", "size", "[/]", "loop", "o", "loop on", "m/s", "mute/solo", ":", "cmd", "q", "quit"}
+	keys := []string{"space", "play", "enter", "edit", "N", "new track", "n", "new clip", "J/K", "move track", "alt+hjkl", "move clip", "i", "typing", "R", "record", "C", "click", "d", "dup", "x", "del", "t", "split", ",/.", "size", "[/]", "loop", "o", "loop on", "m/s", "mute/solo", ":", "cmd", "q", "quit"}
 	if m.focus == focusEditor && m.edKind == edInst {
 		keys = []string{"j/k", "param", "h/l", "adjust", "H/L", "x10", "p", "presets", "a", "audition", "i", "typing", "tab", "tracks", "^z", "undo"}
 	} else if m.focus == focusEditor && m.edKind == edMixer {

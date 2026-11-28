@@ -102,6 +102,11 @@ func (m *Model) trackChanged(i int) {
 		return
 	}
 	ev, tr := m.proj.CompileTrack(i), m.song.Tracks[i]
+	if m.rec.on && m.playing {
+		skip := max(m.rec.quant, seq.Sixteenth)
+		m.send(func(e *engine.Engine) { e.MergeEvents(tr, ev, skip) })
+		return
+	}
 	m.send(func(e *engine.Engine) { e.SetEvents(tr, ev) })
 }
 

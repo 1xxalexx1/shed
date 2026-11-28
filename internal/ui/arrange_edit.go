@@ -77,9 +77,15 @@ func (m *Model) arrangeKey(k string) bool {
 	case "n":
 		start := m.acur / m.bar() * m.bar()
 		n := 4 * m.bar()
+		moved := false
 		if !m.fits(ti, start, n, -1) {
-			m.status = "No room for a 4-bar clip there."
-			return true
+			// No room at the cursor: put it after the track's last clip.
+			var end int64
+			for _, c := range t.Clips {
+				end = max(end, c.Start+c.Length)
+			}
+			start = (end + m.bar() - 1) / m.bar() * m.bar()
+			moved = true
 		}
 		name := m.uniquePattern(t.Name)
 		plen := n
@@ -90,6 +96,9 @@ func (m *Model) arrangeKey(k string) bool {
 		t.Clips = append(t.Clips, project.Clip{Start: start, Length: n, Pattern: name})
 		m.acur = start
 		m.status = "New clip " + name + ". Press enter to edit it."
+		if moved {
+			m.status = fmt.Sprintf("No room at the cursor, so new clip %s went to bar %d. Press enter to edit it.", name, start/m.bar()+1)
+		}
 		changed = true
 	case "d":
 		if ci < 0 {

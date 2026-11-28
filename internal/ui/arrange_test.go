@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/lipgloss"
+
 	"github.com/1xxalexx1/shed/internal/seq"
 )
 
@@ -69,14 +71,15 @@ func TestArrangeClipOps(t *testing.T) {
 func TestArrangeNewClipAndLoop(t *testing.T) {
 	m := testModel(t, 140, 40)
 	bar := int64(seq.PPQ * 4)
-	m = press(m, "n") // drums track, cursor inside existing clip
-	if len(m.proj.Tracks[0].Clips) != 1 {
-		t.Fatal("new clip overlapped existing one")
-	}
-	m.acur = 9 * bar
-	m = press(m, "n")
+	m = press(m, "n") // drums track, cursor inside existing clip: goes after it
 	cl := m.proj.Tracks[0].Clips
-	if len(cl) != 2 || cl[1].Start != 9*bar || m.proj.Patterns[cl[1].Pattern].Len != bar {
+	if len(cl) != 2 || cl[1].Start != cl[0].Start+cl[0].Length {
+		t.Fatalf("new clip overlapped or misplaced: %+v", cl)
+	}
+	m.acur = 20 * bar
+	m = press(m, "n")
+	cl = m.proj.Tracks[0].Clips
+	if len(cl) != 3 || cl[2].Start != 20*bar || m.proj.Patterns[cl[2].Pattern].Len != bar {
 		t.Fatalf("new drum clip: %+v", cl)
 	}
 	m.acur = bar
@@ -133,5 +136,47 @@ func TestManyTracksKeepSelectionVisible(t *testing.T) {
 	}
 	if n := len(strings.Split(m.View(), "\n")); n != 30 {
 		t.Fatalf("%d lines", n)
+	}
+}
+
+func TestNewTrackPicker(t *testing.T) {
+	m := press(testModel(t, 140, 40), "N")
+	if m.edKind != edTrackPick {
+		t.Fatal("N did not open the track picker")
+	}
+	for _, l := range strings.Split(m.View(), "\n") {
+		if w := lipgloss.Width(l); w != 140 {
+			t.Fatalf("picker line width %d", w)
+		}
+	}
+	m = press(m, "j", "j", "enter") // FM
+	drain(m)
+	last := len(m.proj.Tracks) - 1
+	if len(m.proj.Tracks) != 4 || m.proj.Tracks[last].Inst != "fm" || m.sel != last {
+		t.Fatalf("picker added %+v", m.proj.Tracks[last])
+	}
+	if m.edKind != edNone || m.focus != focusArrange {
+		t.Fatal("picker did not close")
+	}
+	m = press(m, "N", "esc")
+	if len(m.proj.Tracks) != 4 || m.edKind != edNone {
+		t.Fatal("esc did not cancel")
+	}
+	// New track is empty: n makes a clip right at the cursor.
+	m = press(m, "n")
+	if len(m.proj.Tracks[last].Clips) != 1 || m.proj.Tracks[last].Clips[0].Start != 0 {
+		t.Fatalf("clips %+v", m.proj.Tracks[last].Clips)
+	}
+}
+
+func TestNewClipFallsBackAfterLastClip(t *testing.T) {
+	m := press(testModel(t, 140, 40), "j") // Bass: one 8-bar clip at bar 1, cursor at bar 1
+	m = press(m, "n")
+	cl := m.proj.Tracks[1].Clips
+	if len(cl) != 2 || cl[1].Start != 8*seq.PPQ*4 || m.acur != cl[1].Start {
+		t.Fatalf("clips %+v acur %d (%s)", cl, m.acur, m.status)
+	}
+	if !strings.Contains(m.status, "bar 9") {
+		t.Fatalf("status %q", m.status)
 	}
 }

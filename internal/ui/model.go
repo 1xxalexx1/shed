@@ -36,6 +36,7 @@ const (
 	edDrums
 	edMixer
 	edInst
+	edTrackPick
 )
 
 type tickMsg time.Time
@@ -68,6 +69,7 @@ type Model struct {
 	drum    drumGrid
 	mix     mixer
 	ip      instPanel
+	tp      trackPick
 	typing  bool
 	help    bool
 	octave  int
@@ -197,7 +199,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *Model) edTrack() int {
-	if m.edKind == edMixer {
+	if m.edKind == edMixer || m.edKind == edTrackPick {
 		return -1
 	}
 	if m.edKind == edInst {
@@ -215,6 +217,8 @@ func (m *Model) editorKey(k string) bool {
 		return m.drumKey(k)
 	case edMixer:
 		return m.mixKey(k)
+	case edTrackPick:
+		return m.trackPickKey(k)
 	}
 	return m.rollKey(k)
 }
@@ -227,6 +231,8 @@ func (m *Model) editorView(w, h int) string {
 		return m.mixView(w, h)
 	case edInst:
 		return m.instView(w, h)
+	case edTrackPick:
+		return m.trackPickView(w, h)
 	}
 	return m.rollView(w, h)
 }
@@ -287,12 +293,19 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.openInstPanel()
 			return m, nil
 		}
+	case "N":
+		if m.focus == focusArrange {
+			m.openTrackPick()
+			return m, nil
+		}
 	case "esc":
 		if m.focus == focusEditor && m.edKind == edMixer && m.mix.mode != mixStrips {
 			m.mix.mode = mixStrips
 			return m, nil
 		}
-		if m.focus == focusEditor {
+		if m.edKind == edTrackPick {
+			m.edKind, m.focus = edNone, focusArrange
+		} else if m.focus == focusEditor {
 			m.focus = focusArrange
 		} else {
 			m.edKind = edNone
@@ -450,7 +463,7 @@ func (m Model) topBar() string {
 }
 
 func (m Model) statusBar() string {
-	keys := []string{"space", "play", "enter", "edit", "n", "new", "d", "dup", "x", "del", "t", "split", ",/.", "size", "</>", "move", "[/]", "loop", "o", "loop on", "m/s", "mute/solo", ":", "cmd", "q", "quit"}
+	keys := []string{"space", "play", "enter", "edit", "N", "new track", "n", "new clip", "d", "dup", "x", "del", "t", "split", ",/.", "size", "</>", "move", "[/]", "loop", "o", "loop on", "m/s", "mute/solo", ":", "cmd", "q", "quit"}
 	if m.focus == focusEditor && m.edKind == edInst {
 		keys = []string{"j/k", "param", "h/l", "adjust", "H/L", "x10", "p", "presets", "a", "audition", "K", "typing", "tab", "tracks", "^z", "undo"}
 	} else if m.focus == focusEditor && m.edKind == edMixer {

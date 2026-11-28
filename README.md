@@ -78,6 +78,8 @@ space                      play
 e                          edit the drum clip under the cursor
 hjkl, enter                move around, toggle steps
 tab                        back to the tracks
+N                          add a track (synth, pad, FM, drums, sampler)
+n                          new clip on the selected track
 j, enter                   select Bass, open its piano roll
 space, K, a s d f          stop, then musical typing: step-enter C D E F
                            (while playing, typed notes land at the playhead)

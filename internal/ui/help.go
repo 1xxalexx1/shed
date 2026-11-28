@@ -22,7 +22,7 @@ var helpGlobal = helpSection{"Anywhere", [][2]string{
 var helpArrange = helpSection{"Tracks", [][2]string{
 	{"j / k", "select track"}, {"h / l", "move cursor"}, {"H / L", "by bar"},
 	{"- / =", "zoom"}, {"m / s", "mute / solo"}, {"enter or e", "edit clip"},
-	{"n", "new clip"}, {"d", "duplicate clip"}, {"x", "delete clip"},
+	{"N", "new track"}, {"n", "new clip"}, {"d", "duplicate clip"}, {"x", "delete clip"},
 	{"t", "split clip"}, {", / .", "shorter / longer"}, {"< / >", "move clip"},
 	{"u", "make clip unique"}, {"[ / ]", "loop start / end"},
 	{"M", "mixer"}, {"I", "instrument"},

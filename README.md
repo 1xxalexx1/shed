@@ -23,8 +23,10 @@ go build ./cmd/shed
 ./shed render demo.shed -o demo.wav   # headless export
 ```
 
-Building needs a C compiler (audio goes through miniaudio via cgo) and, on
-Linux, the ALSA headers (`libasound2-dev`).
+Building needs Go 1.24+ and a C compiler (audio goes through miniaudio via
+cgo). No audio dev headers are needed: miniaudio loads PipeWire, PulseAudio,
+or ALSA at runtime. Build on the machine you'll run it on; cgo makes
+cross-compiling awkward.
 
 ### Keys
 

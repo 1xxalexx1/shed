@@ -36,5 +36,9 @@ func ApplyParams(in Instrument, p any) {
 		if v, ok := p.(KitParams); ok {
 			in.P = v
 		}
+	case *Sampler:
+		if v, ok := p.(SamplerParams); ok {
+			in.P = v
+		}
 	}
 }

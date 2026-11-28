@@ -7,6 +7,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/1xxalexx1/shed/internal/fx"
 	"github.com/1xxalexx1/shed/internal/inst"
 	"github.com/1xxalexx1/shed/internal/seq"
 )
@@ -188,5 +189,33 @@ func TestSetEventsReindexes(t *testing.T) {
 	got := fmt.Sprint(p.hits)
 	if got != "[on 60 @0 off 60 @12000 on 72 @48000 off 72 @48250]" {
 		t.Fatalf("hits = %s", got)
+	}
+}
+
+func TestInsertsRunAndStayAllocFree(t *testing.T) {
+	s := song(inst.NewPluck(sr, inst.DefaultPluck()), seq.Note{Len: seq.PPQ, Pitch: 60, Vel: 100})
+	rev, _ := fx.Lookup("reverb")
+	dl, _ := fx.Lookup("delay")
+	s.Tracks[0].Inserts = []fx.Effect{dl.Build(sr, 120, nil)}
+	s.MasterInserts = []fx.Effect{rev.Build(sr, 120, nil)}
+	s.Loop, s.LoopEnd = true, seq.PPQ*2
+	e := New(sr, s)
+	e.Play()
+	l, r := make([]float32, 256), make([]float32, 256)
+	if n := testing.AllocsPerRun(300, func() { e.Process(l, r) }); n != 0 {
+		t.Fatalf("%v allocs with inserts", n)
+	}
+	// After the note ends and the loop is off, the delay/reverb tail rings on.
+	e.Stop()
+	e.Process(l, r)
+	var pk float64
+	for i := 0; i < 20; i++ {
+		e.Process(l, r)
+		for _, v := range l {
+			pk = math.Max(pk, math.Abs(float64(v)))
+		}
+	}
+	if pk == 0 {
+		t.Fatal("no effect tail after stop")
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 
 	"github.com/1xxalexx1/shed/internal/dsp"
+	"github.com/1xxalexx1/shed/internal/fx"
 	"github.com/1xxalexx1/shed/internal/inst"
 	"github.com/1xxalexx1/shed/internal/seq"
 )
@@ -25,6 +26,8 @@ type Track struct {
 	Pan    float64 // -1..1
 	Mute   bool
 	Solo   bool
+	// Inserts run on the track before volume and pan.
+	Inserts []fx.Effect
 
 	idx    int
 	bl, br [MaxBlock]float32
@@ -52,12 +55,14 @@ func (t *Track) notePeak(p float32) {
 
 // Song is everything the engine needs to play.
 type Song struct {
-	Timing    seq.Timing
-	Tracks    []*Track
-	Master    float64 // linear
-	Loop      bool
-	LoopStart int64 // ticks
-	LoopEnd   int64 // ticks
+	Timing seq.Timing
+	Tracks []*Track
+	Master float64 // linear
+	// MasterInserts run on the summed mix before master volume.
+	MasterInserts []fx.Effect
+	Loop          bool
+	LoopStart     int64 // ticks
+	LoopEnd       int64 // ticks
 }
 
 // Engine is the block renderer. Process is called from exactly one goroutine
@@ -176,6 +181,14 @@ func (e *Engine) SetTiming(t seq.Timing) {
 	tick := e.song.Timing.FrameToTick(e.pos)
 	e.song.Timing = t
 	e.seek(t.TickToFrame(tick))
+	for _, tr := range e.song.Tracks {
+		for _, fxi := range tr.Inserts {
+			fxi.SetTempo(t.BPM)
+		}
+	}
+	for _, fxi := range e.song.MasterInserts {
+		fxi.SetTempo(t.BPM)
+	}
 }
 
 // SetEvents replaces a track's events after an edit, releasing that track's
@@ -301,6 +314,12 @@ func (e *Engine) mix(l, r []float32) {
 	}
 	n := len(l)
 	for _, t := range s.Tracks {
+		// Inserts always run so tails and state stay continuous through mutes.
+		for _, fxi := range t.Inserts {
+			fxi.Process(t.bl[:n], t.br[:n])
+		}
+	}
+	for _, t := range s.Tracks {
 		var pk float32
 		if t.Mute || (solo && !t.Solo) {
 			t.notePeak(0)
@@ -316,6 +335,9 @@ func (e *Engine) mix(l, r []float32) {
 			pk = max(pk, abs32(a), abs32(b))
 		}
 		t.notePeak(pk)
+	}
+	for _, fxi := range s.MasterInserts {
+		fxi.Process(l, r)
 	}
 	m := float32(s.Master)
 	var pk float32

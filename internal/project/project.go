@@ -26,14 +26,15 @@ const FormatVersion = 1
 
 // Project is one song on disk.
 type Project struct {
-	FormatVersion int     `toml:"format_version"`
-	Name          string  `toml:"name"`
-	BPM           float64 `toml:"bpm"`
-	TimeSig       [2]int  `toml:"time_signature"`
-	Key           string  `toml:"key"`
-	MasterDB      float64 `toml:"master_db"`
-	Loop          Loop    `toml:"loop"`
-	Tracks        []Track `toml:"tracks"`
+	FormatVersion int      `toml:"format_version"`
+	Name          string   `toml:"name"`
+	BPM           float64  `toml:"bpm"`
+	TimeSig       [2]int   `toml:"time_signature"`
+	Key           string   `toml:"key"`
+	MasterDB      float64  `toml:"master_db"`
+	MasterEffects []Effect `toml:"master_effects,omitempty"`
+	Loop          Loop     `toml:"loop"`
+	Tracks        []Track  `toml:"tracks"`
 
 	// Patterns are stored one per file under patterns/, keyed by name.
 	Patterns map[string]*seq.Pattern `toml:"-"`
@@ -48,16 +49,17 @@ type Loop struct {
 
 // Track is one lane.
 type Track struct {
-	Name     string  `toml:"name"`
-	Type     string  `toml:"type"`       // synth or drums
-	Inst     string  `toml:"instrument"` // pluck
-	VolumeDB float64 `toml:"volume_db"`
-	Pan      float64 `toml:"pan"`
-	Mute     bool    `toml:"mute"`
-	Solo     bool    `toml:"solo"`
-	Pluck    *Pluck  `toml:"pluck,omitempty"`
-	Kit      *Kit    `toml:"kit,omitempty"`
-	Clips    []Clip  `toml:"clips"`
+	Name     string   `toml:"name"`
+	Type     string   `toml:"type"`       // synth or drums
+	Inst     string   `toml:"instrument"` // pluck
+	VolumeDB float64  `toml:"volume_db"`
+	Pan      float64  `toml:"pan"`
+	Mute     bool     `toml:"mute"`
+	Solo     bool     `toml:"solo"`
+	Pluck    *Pluck   `toml:"pluck,omitempty"`
+	Kit      *Kit     `toml:"kit,omitempty"`
+	Effects  []Effect `toml:"effects,omitempty"`
+	Clips    []Clip   `toml:"clips"`
 }
 
 // NewTrack returns a track of the given type ("synth" or "drums") with
@@ -188,7 +190,13 @@ func (p *Project) Validate() error {
 	if p.TimeSig[0] < 1 || p.TimeSig[0] > 32 || p.TimeSig[1] != 4 {
 		return fmt.Errorf("time signature %d/%d not supported (n/4 only for now)", p.TimeSig[0], p.TimeSig[1])
 	}
+	if err := validateEffects("master", p.MasterEffects); err != nil {
+		return err
+	}
 	for i, t := range p.Tracks {
+		if err := validateEffects(fmt.Sprintf("track %q", t.Name), t.Effects); err != nil {
+			return err
+		}
 		switch {
 		case t.Type == "synth" && t.Inst == "pluck" && t.Pluck != nil:
 		case t.Type == "drums" && t.Inst == "kit" && t.Kit != nil:
@@ -396,9 +404,16 @@ func (p *Project) BuildSong(sr float64) (*engine.Song, error) {
 			return nil, fmt.Errorf("track %q: %w", t.Name, err)
 		}
 		tr := engine.NewTrack(in, p.CompileTrack(i))
+		if tr.Inserts, err = BuildEffects(t.Effects, sr, p.BPM); err != nil {
+			return nil, fmt.Errorf("track %q: %w", t.Name, err)
+		}
 		tr.Gain = dsp.DbToGain(t.VolumeDB)
 		tr.Pan, tr.Mute, tr.Solo = t.Pan, t.Mute, t.Solo
 		s.Tracks = append(s.Tracks, tr)
+	}
+	var err error
+	if s.MasterInserts, err = BuildEffects(p.MasterEffects, sr, p.BPM); err != nil {
+		return nil, fmt.Errorf("master: %w", err)
 	}
 	return s, nil
 }

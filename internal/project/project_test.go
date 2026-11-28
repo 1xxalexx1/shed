@@ -156,3 +156,45 @@ func TestCloneIsDeep(t *testing.T) {
 		t.Fatal("clone shares state with original")
 	}
 }
+
+func TestEffectsRoundTripAndValidate(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "fx.shed")
+	p := NewStarter("fx")
+	d, _ := NewEffect("delay")
+	d.Params["feedback"] = 0.5
+	rv, _ := NewEffect("reverb")
+	p.Tracks[2].Effects = []Effect{d}
+	p.MasterEffects = []Effect{rv}
+	if err := p.Save(dir); err != nil {
+		t.Fatal(err)
+	}
+	q, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(p.Tracks[2].Effects, q.Tracks[2].Effects) || !reflect.DeepEqual(p.MasterEffects, q.MasterEffects) {
+		t.Fatalf("effects differ: %+v", q.Tracks[2].Effects)
+	}
+	s, err := q.BuildSong(48000)
+	if err != nil || len(s.Tracks[2].Inserts) != 1 || len(s.MasterInserts) != 1 {
+		t.Fatalf("build: %v", err)
+	}
+	c := q.Clone()
+	c.Tracks[2].Effects[0].Params["feedback"] = 0.1
+	if q.Tracks[2].Effects[0].Params["feedback"] != 0.5 {
+		t.Fatal("clone shares effect params")
+	}
+	bad := q.Clone()
+	bad.Tracks[0].Effects = []Effect{{Type: "delay", Params: map[string]float64{"feedback": 5}}}
+	if err := bad.Validate(); err == nil {
+		t.Fatal("accepted out-of-range param")
+	}
+	bad.Tracks[0].Effects = []Effect{{Type: "flanger"}}
+	if err := bad.Validate(); err == nil {
+		t.Fatal("accepted unknown effect")
+	}
+	bad.Tracks[0].Effects = []Effect{d, d, d, d, d}
+	if err := bad.Validate(); err == nil {
+		t.Fatal("accepted 5 inserts")
+	}
+}

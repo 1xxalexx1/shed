@@ -5,9 +5,11 @@ import "github.com/1xxalexx1/shed/internal/seq"
 // Clone returns a deep copy of the project, sharing nothing mutable.
 func (p *Project) Clone() *Project {
 	q := *p
+	q.MasterEffects = cloneEffects(p.MasterEffects)
 	q.Tracks = make([]Track, len(p.Tracks))
 	for i, t := range p.Tracks {
 		t.Clips = append([]Clip(nil), t.Clips...)
+		t.Effects = cloneEffects(t.Effects)
 		if t.Pluck != nil {
 			v := *t.Pluck
 			t.Pluck = &v
@@ -25,4 +27,15 @@ func (p *Project) Clone() *Project {
 		q.Patterns[k] = &v
 	}
 	return &q
+}
+
+func cloneEffects(es []Effect) []Effect {
+	if es == nil {
+		return nil
+	}
+	out := make([]Effect, len(es))
+	for i, e := range es {
+		out[i] = e.Clone()
+	}
+	return out
 }

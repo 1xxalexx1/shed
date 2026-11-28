@@ -79,7 +79,8 @@ e                          edit the drum clip under the cursor
 hjkl, enter                move around, toggle steps
 tab                        back to the tracks
 j, enter                   select Bass, open its piano roll
-K  then  a s d f           musical typing: step-enter C D E F
+space, K, a s d f          stop, then musical typing: step-enter C D E F
+                           (while playing, typed notes land at the playhead)
 esc, tab, M                stop typing, back to tracks, open the mixer
 enter on an fx slot        add a reverb, tweak it with h/l
 :w my-song                 save as my-song.shed/

@@ -16,7 +16,7 @@ func log10(x float64) float64 { return math.Log10(x) }
 func (m Model) arrange(h int) string {
 	tw := m.timelineW()
 	bar := int64(seq.PPQ * m.proj.TimeSig[0])
-	head := m.song.Timing.FrameToTick(m.pos)
+	head := m.headTick()
 	headCell := -1
 	if head >= m.scroll {
 		headCell = int((head - m.scroll) / m.zoom)

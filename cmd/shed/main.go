@@ -13,6 +13,7 @@ import (
 
 	"github.com/1xxalexx1/shed/internal/device"
 	"github.com/1xxalexx1/shed/internal/engine"
+	"github.com/1xxalexx1/shed/internal/export"
 	"github.com/1xxalexx1/shed/internal/project"
 	"github.com/1xxalexx1/shed/internal/ui"
 	"github.com/1xxalexx1/shed/internal/wav"
@@ -141,27 +142,11 @@ func cmdRender(args []string) error {
 	if err != nil {
 		return err
 	}
-	f, err := os.Create(*out)
+	secs, err := export.WAV(*out, song, export.Options{Rate: *rate, Format: format, Start: start, End: end, MaxTail: *tail})
 	if err != nil {
 		return err
 	}
-	enc, err := wav.NewEncoder(f, *rate, format)
-	if err != nil {
-		f.Close()
-		return err
-	}
-	err = engine.RenderOffline(float64(*rate), song, engine.RenderOptions{Start: start, End: end, MaxTail: *tail}, enc.Write)
-	if err == nil {
-		err = enc.Close()
-	}
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		os.Remove(*out)
-		return err
-	}
-	fmt.Printf("Wrote %s (%.1f s, %s).\n", *out, float64(enc.Frames())/float64(*rate), *bits)
+	fmt.Printf("Wrote %s (%.1f s, %s).\n", *out, secs, *bits)
 	return nil
 }
 

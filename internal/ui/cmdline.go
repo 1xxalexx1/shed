@@ -1,0 +1,158 @@
+package ui
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/1xxalexx1/shed/internal/engine"
+	"github.com/1xxalexx1/shed/internal/export"
+	"github.com/1xxalexx1/shed/internal/seq"
+	"github.com/1xxalexx1/shed/internal/wav"
+)
+
+type exportDoneMsg struct {
+	path string
+	secs float64
+	err  error
+}
+
+// cmdKey handles a key while the : prompt is open.
+func (m Model) cmdKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch k.Type {
+	case tea.KeyEsc, tea.KeyCtrlC:
+		m.cmdOn, m.cmdBuf = false, ""
+	case tea.KeyEnter:
+		line := strings.TrimSpace(m.cmdBuf)
+		m.cmdOn, m.cmdBuf = false, ""
+		return m.runCommand(line)
+	case tea.KeyBackspace:
+		if m.cmdBuf == "" {
+			m.cmdOn = false
+		} else {
+			r := []rune(m.cmdBuf)
+			m.cmdBuf = string(r[:len(r)-1])
+		}
+	case tea.KeySpace:
+		m.cmdBuf += " "
+	case tea.KeyRunes:
+		m.cmdBuf += string(k.Runes)
+	}
+	return m, nil
+}
+
+func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
+	f := strings.Fields(line)
+	if len(f) == 0 {
+		return m, nil
+	}
+	switch f[0] {
+	case "w":
+		m.save()
+	case "q":
+		if m.dirty {
+			m.status = "Unsaved changes. :w to save, or :q! to quit anyway."
+			return m, nil
+		}
+		return m.quit()
+	case "q!":
+		return m.quit()
+	case "wq", "x":
+		if m.save() {
+			return m.quit()
+		}
+	case "bpm":
+		if len(f) != 2 {
+			m.status = "Usage: :bpm 96"
+			break
+		}
+		bpm, err := strconv.ParseFloat(f[1], 64)
+		if err != nil || bpm < 20 || bpm > 400 {
+			m.status = "BPM must be a number from 20 to 400."
+			break
+		}
+		m.proj.BPM = bpm
+		m.timing = seq.Timing{BPM: bpm, SampleRate: m.timing.SampleRate}
+		t := m.timing
+		m.send(func(e *engine.Engine) { e.SetTiming(t) })
+		m.dirty = true
+		m.status = fmt.Sprintf("Tempo set to %g BPM.", bpm)
+	case "loop":
+		if len(f) != 3 {
+			m.status = "Usage: :loop 1 5  (from bar 1 up to bar 5)"
+			break
+		}
+		a, err1 := strconv.Atoi(f[1])
+		b, err2 := strconv.Atoi(f[2])
+		if err1 != nil || err2 != nil || a < 1 || b <= a {
+			m.status = "Loop bars must be whole numbers with start < end, e.g. :loop 1 5"
+			break
+		}
+		bar := int64(seq.PPQ * m.proj.TimeSig[0])
+		m.proj.Loop.Start, m.proj.Loop.End, m.proj.Loop.Enabled = int64(a-1)*bar, int64(b-1)*bar, true
+		song, ls, le := m.song, m.proj.Loop.Start, m.proj.Loop.End
+		m.send(func(*engine.Engine) { song.Loop, song.LoopStart, song.LoopEnd = true, ls, le })
+		m.dirty = true
+		m.status = fmt.Sprintf("Looping bars %d to %d.", a, b)
+	case "export":
+		return m.export(f[1:])
+	default:
+		m.status = fmt.Sprintf("Unknown command :%s. Try :w, :q, :bpm, :loop, :export.", f[0])
+	}
+	return m, nil
+}
+
+func (m *Model) save() bool {
+	if err := m.proj.Save(m.dir); err != nil {
+		m.status = "Couldn't save: " + err.Error()
+		return false
+	}
+	m.dirty = false
+	m.status = "Saved " + m.dir + "."
+	return true
+}
+
+func (m Model) quit() (tea.Model, tea.Cmd) {
+	m.send(func(e *engine.Engine) { e.Stop() })
+	return m, tea.Quit
+}
+
+func (m Model) export(args []string) (tea.Model, tea.Cmd) {
+	if m.exporting {
+		m.status = "Already exporting. Hang on."
+		return m, nil
+	}
+	path := filepath.Join(m.dir, "renders", m.proj.Name+".wav")
+	if len(args) > 0 {
+		path = args[0]
+	}
+	end := m.proj.Length()
+	if end <= 0 {
+		m.status = "Nothing to export: the project has no clips."
+		return m, nil
+	}
+	if dir := filepath.Dir(path); dir != "." {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			m.status = "Couldn't export: " + err.Error()
+			return m, nil
+		}
+	}
+	// Build a private song now, on the UI goroutine, so the render never
+	// shares state with the live engine or later edits.
+	const rate = 48000
+	song, err := m.proj.BuildSong(rate)
+	if err != nil {
+		m.status = "Couldn't export: " + err.Error()
+		return m, nil
+	}
+	m.exporting = true
+	m.status = "Exporting " + path + "..."
+	return m, func() tea.Msg {
+		secs, err := export.WAV(path, song, export.Options{Rate: rate, Format: wav.PCM24, End: end, MaxTail: 4})
+		return exportDoneMsg{path, secs, err}
+	}
+}

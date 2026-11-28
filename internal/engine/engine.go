@@ -86,8 +86,13 @@ func New(sr float64, song *Song) *Engine {
 func (e *Engine) SampleRate() float64 { return e.sr }
 
 // Send queues a command for the audio thread. Returns false if the queue is
-// full; the caller may retry next frame.
-func (e *Engine) Send(c Command) bool { return e.q.push(c) }
+// full (the caller may retry next frame) or c is nil.
+func (e *Engine) Send(c Command) bool {
+	if c == nil {
+		return false
+	}
+	return e.q.push(c)
+}
 
 // Position reports the playhead in frames (safe from any goroutine).
 func (e *Engine) Position() int64 { return e.posAtomic.Load() }
@@ -160,6 +165,17 @@ func (e *Engine) seek(frame int64) {
 		}
 		t.idx = i
 	}
+}
+
+// SetTiming changes tempo, keeping the playhead at the same musical
+// position. Audio thread only.
+func (e *Engine) SetTiming(t seq.Timing) {
+	if e.song == nil {
+		return
+	}
+	tick := e.song.Timing.FrameToTick(e.pos)
+	e.song.Timing = t
+	e.seek(t.TickToFrame(tick))
 }
 
 // SetEvents replaces a track's events after an edit, releasing that track's

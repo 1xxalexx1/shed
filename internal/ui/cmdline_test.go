@@ -1,0 +1,109 @@
+package ui
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/1xxalexx1/shed/internal/seq"
+)
+
+func typeCmd(m Model, line string) (Model, tea.Cmd) {
+	m = press(m, ":")
+	for _, r := range line {
+		if r == ' ' {
+			nm, _ := m.Update(tea.KeyMsg{Type: tea.KeySpace, Runes: []rune{' '}})
+			m = nm.(Model)
+			continue
+		}
+		m = press(m, string(r))
+	}
+	nm, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	return nm.(Model), cmd
+}
+
+func isQuit(cmd tea.Cmd) bool {
+	if cmd == nil {
+		return false
+	}
+	_, ok := cmd().(tea.QuitMsg)
+	return ok
+}
+
+func TestBPMKeepsMusicalPosition(t *testing.T) {
+	m := testModel(t, 140, 40)
+	l, r := make([]float32, 512), make([]float32, 512)
+	if m.eng.Send(nil) {
+		t.Fatal("engine accepted a nil command")
+	}
+	m = press(m, " ")
+	for i := 0; i < 100; i++ { // advance a bit
+		m.eng.Process(l, r)
+	}
+	tickBefore := m.song.Timing.FrameToTick(m.eng.Position())
+	m, _ = typeCmd(m, "bpm 50")
+	m.eng.Process(l[:1], r[:1])
+	if m.proj.BPM != 50 || m.song.Timing.BPM != 50 || m.timing.BPM != 50 {
+		t.Fatalf("bpm not applied: proj %v engine %v ui %v", m.proj.BPM, m.song.Timing.BPM, m.timing.BPM)
+	}
+	if d := m.song.Timing.FrameToTick(m.eng.Position()) - tickBefore; d < 0 || d > 2 {
+		t.Fatalf("musical position jumped by %d ticks", d)
+	}
+	if m2, _ := typeCmd(m, "bpm 9000"); m2.proj.BPM != 50 {
+		t.Fatal("accepted out-of-range bpm")
+	}
+}
+
+func TestQuitGuards(t *testing.T) {
+	m := press(testModel(t, 140, 40), "m") // now dirty
+	m, cmd := typeCmd(m, "q")
+	if isQuit(cmd) {
+		t.Fatal(":q quit with unsaved changes")
+	}
+	if _, cmd = typeCmd(m, "q!"); !isQuit(cmd) {
+		t.Fatal(":q! did not quit")
+	}
+	nm, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	if isQuit(cmd) {
+		t.Fatal("single q quit while dirty")
+	}
+	if _, cmd = nm.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}}); !isQuit(cmd) {
+		t.Fatal("second q did not quit")
+	}
+	if _, cmd = typeCmd(m, "wq"); !isQuit(cmd) {
+		t.Fatal(":wq did not quit")
+	}
+	if _, err := os.Stat(filepath.Join(m.dir, "project.toml")); err != nil {
+		t.Fatal(":wq did not save")
+	}
+}
+
+func TestLoopCommand(t *testing.T) {
+	m, _ := typeCmd(testModel(t, 140, 40), "loop 2 4")
+	bar := int64(seq.PPQ * 4)
+	if m.proj.Loop.Start != bar || m.proj.Loop.End != 3*bar || !m.proj.Loop.Enabled {
+		t.Fatalf("loop = %+v", m.proj.Loop)
+	}
+}
+
+func TestExportCommand(t *testing.T) {
+	m := testModel(t, 140, 40)
+	out := filepath.Join(t.TempDir(), "out.wav")
+	m, cmd := typeCmd(m, "export "+out)
+	if cmd == nil || !m.exporting {
+		t.Fatalf("export did not start: %s", m.status)
+	}
+	done := cmd().(exportDoneMsg)
+	if done.err != nil {
+		t.Fatal(done.err)
+	}
+	if st, err := os.Stat(out); err != nil || st.Size() < 1e6 {
+		t.Fatalf("export file: %v %v", st, err)
+	}
+	nm, _ := m.Update(done)
+	if nm.(Model).exporting {
+		t.Fatal("exporting flag stuck")
+	}
+}

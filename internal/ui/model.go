@@ -52,12 +52,18 @@ type Model struct {
 	pos     int64 // frames
 	focus   focus
 	roll    roll
+	timing  seq.Timing // UI copy; the engine's copy is changed by command
+
+	cmdOn     bool
+	cmdBuf    string
+	quitArmed bool
+	exporting bool
 }
 
 // New builds the UI for a loaded project and a running engine playing song.
 func New(p *project.Project, dir string, eng *engine.Engine, song *engine.Song) Model {
 	return Model{
-		proj: p, dir: dir, eng: eng, song: song,
+		proj: p, dir: dir, eng: eng, song: song, timing: song.Timing,
 		zoom:   seq.PPQ,
 		meters: make([]float32, len(p.Tracks)),
 		status: "Press space to play.",
@@ -84,14 +90,34 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.master = max(m.eng.TakeMasterPeak(), m.master*0.8)
 		m.follow()
 		return m, tick()
+	case exportDoneMsg:
+		m.exporting = false
+		if msg.err != nil {
+			m.status = "Couldn't export: " + msg.err.Error()
+		} else {
+			m.status = fmt.Sprintf("Exported %s (%.1f s).", msg.path, msg.secs)
+		}
 	case tea.KeyMsg:
+		if m.cmdOn {
+			return m.cmdKey(msg)
+		}
+		armed := m.quitArmed
+		m.quitArmed = false
+		if msg.String() == "q" {
+			if m.dirty && !armed {
+				m.quitArmed = true
+				m.status = "Unsaved changes. Press q again to quit, or ctrl+s to save."
+				return m, nil
+			}
+			return m.quit()
+		}
 		return m.key(msg)
 	}
 	return m, nil
 }
 
 // headTick is the playhead in ticks.
-func (m Model) headTick() int64 { return m.song.Timing.FrameToTick(m.pos) }
+func (m Model) headTick() int64 { return m.timing.FrameToTick(m.pos) }
 
 func (m *Model) send(c engine.Command) {
 	if !m.eng.Send(c) {
@@ -128,9 +154,11 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	switch ks {
-	case "ctrl+c", "q":
-		m.send(func(e *engine.Engine) { e.Stop() })
-		return m, tea.Quit
+	case "ctrl+c":
+		return m.quit()
+	case ":":
+		m.cmdOn, m.cmdBuf = true, ""
+		return m, nil
 	case " ":
 		if m.playing {
 			m.send(func(e *engine.Engine) { e.Stop() })
@@ -172,12 +200,7 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.send(func(e *engine.Engine) { song.Loop = on })
 		m.dirty = true
 	case "ctrl+s":
-		if err := m.proj.Save(m.dir); err != nil {
-			m.status = "Couldn't save: " + err.Error()
-		} else {
-			m.dirty = false
-			m.status = "Saved " + m.dir + "."
-		}
+		m.save()
 	}
 	return m, nil
 }
@@ -202,7 +225,7 @@ func (m *Model) follow() {
 	if cells <= 0 {
 		return
 	}
-	t := m.song.Timing.FrameToTick(m.pos)
+	t := m.headTick()
 	if t < m.scroll || t >= m.scroll+cells*m.zoom {
 		bar := int64(seq.PPQ * m.proj.TimeSig[0])
 		m.scroll = t / bar * bar
@@ -250,7 +273,7 @@ func (m Model) topBar() string {
 	if m.playing {
 		tr = sPlay.Render("▶")
 	}
-	pos := seq.TickToPos(m.song.Timing.FrameToTick(m.pos), m.proj.TimeSig[0])
+	pos := seq.TickToPos(m.headTick(), m.proj.TimeSig[0])
 	loop := sMuted.Render("⟲")
 	if m.proj.Loop.Enabled {
 		loop = sHead.Render("⟲")
@@ -261,9 +284,13 @@ func (m Model) topBar() string {
 }
 
 func (m Model) statusBar() string {
-	keys := []string{"space", "play", "e", "edit", "j/k", "track", "h/l", "scroll", "-/=", "zoom", "m/s", "mute/solo", "L", "loop", "0", "start", "^s", "save", "q", "quit"}
+	keys := []string{"space", "play", "e", "edit", "j/k", "track", "h/l", "scroll", "-/=", "zoom", "m/s", "mute/solo", "L", "loop", ":", "command", "0", "start", "^s", "save", "q", "quit"}
 	if m.focus == focusEditor {
 		keys = []string{"space", "play", "enter", "note", "x", "delete", ",/.", "length", "[/]", "velocity", "HJKL", "move", "-/=", "grid", "tab", "tracks", "^s", "save"}
+	}
+	if m.cmdOn {
+		line := " " + sKey.Render(":") + sText.Render(m.cmdBuf) + sAccent.Render("▏")
+		return line + strings.Repeat(" ", max(0, m.w-lipgloss.Width(line)))
 	}
 	right := sText.Render(trunc(m.status, m.w/2)) + " "
 	room := m.w - lipgloss.Width(right) - 2

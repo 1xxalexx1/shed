@@ -219,3 +219,20 @@ func TestInsertsRunAndStayAllocFree(t *testing.T) {
 		t.Fatal("no effect tail after stop")
 	}
 }
+
+type tempoProbe struct {
+	probe
+	bpm float64
+}
+
+func (p *tempoProbe) SetTempo(bpm float64) { p.bpm = bpm }
+
+func TestSetTimingReachesInstruments(t *testing.T) {
+	tp := &tempoProbe{}
+	song := &Song{Timing: seq.Timing{BPM: 120, SampleRate: sr}, Tracks: []*Track{NewTrack(tp, nil)}, Master: 1}
+	e := New(sr, song)
+	e.SetTiming(seq.Timing{BPM: 87, SampleRate: sr})
+	if tp.bpm != 87 {
+		t.Fatalf("instrument tempo %v", tp.bpm)
+	}
+}

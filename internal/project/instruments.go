@@ -10,7 +10,7 @@ import (
 )
 
 // Instruments lists the synth instrument names, then the drum kit.
-var Instruments = []string{"pluck", "pad", "fm", "kit", "sampler"}
+var Instruments = []string{"pluck", "pad", "fm", "wave", "kit", "sampler"}
 
 // Pad is the on-disk form of inst.PadParams.
 type Pad struct {
@@ -66,14 +66,14 @@ func NewTrack(kind, name string) (Track, error) {
 	switch kind {
 	case "synth", "pluck":
 		t.Type, t.Inst = "synth", "pluck"
-	case "pad", "fm":
+	case "pad", "fm", "wave":
 		t.Type, t.Inst = "synth", kind
 	case "drums", "kit":
 		t.Type, t.Inst = "drums", "kit"
 	case "sampler":
 		t.Type, t.Inst = "sampler", "sampler"
 	default:
-		return t, fmt.Errorf("unknown track kind %q (use pluck, pad, fm, drums, or sampler)", kind)
+		return t, fmt.Errorf("unknown track kind %q (use pluck, pad, fm, wave, drums, or sampler)", kind)
 	}
 	t.fillDefaults()
 	return t, nil
@@ -87,6 +87,8 @@ func (t *Track) fillDefaults() {
 		t.Pad = PadToDisk(inst.DefaultPad())
 	case t.Inst == "fm" && t.FM == nil:
 		t.FM = FMToDisk(inst.DefaultFM())
+	case t.Inst == "wave" && t.Wave == nil:
+		t.Wave = WaveToDisk(inst.DefaultWave())
 	case t.Inst == "kit" && t.Kit == nil:
 		t.Kit = KitToDisk(inst.DefaultKit())
 	case t.Inst == "sampler" && t.Sampler == nil:
@@ -97,15 +99,15 @@ func (t *Track) fillDefaults() {
 // SetInstrument swaps a synth track's instrument, keeping clips and mixer.
 func (t *Track) SetInstrument(name string) error {
 	if t.Type != "synth" || name == "kit" {
-		return fmt.Errorf("only synth tracks can switch instrument (pluck, pad, fm)")
+		return fmt.Errorf("only synth tracks can switch instrument (pluck, pad, fm, wave)")
 	}
 	switch name {
-	case "pluck", "pad", "fm":
+	case "pluck", "pad", "fm", "wave":
 	default:
-		return fmt.Errorf("unknown instrument %q (use pluck, pad, or fm)", name)
+		return fmt.Errorf("unknown instrument %q (use pluck, pad, fm, or wave)", name)
 	}
 	t.Inst = name
-	t.Pluck, t.Pad, t.FM = nil, nil, nil
+	t.Pluck, t.Pad, t.FM, t.Wave = nil, nil, nil, nil
 	t.fillDefaults()
 	return nil
 }
@@ -120,6 +122,8 @@ func (t *Track) RuntimeParams() (any, error) {
 		return t.Pad.Params()
 	case "fm":
 		return t.FM.Params(), nil
+	case "wave":
+		return t.Wave.Params()
 	case "kit":
 		return t.Kit.Params()
 	case "sampler":
@@ -137,6 +141,13 @@ func (p *Project) NewInstrument(t *Track, sr float64) (inst.Instrument, error) {
 			return nil, err
 		}
 		return inst.NewSampler(sr, sp, p.Samples[t.Sampler.File]), nil
+	}
+	if t.Inst == "wave" {
+		wp, err := t.Wave.Params()
+		if err != nil {
+			return nil, err
+		}
+		return inst.NewWave(sr, p.BPM, wp), nil
 	}
 	return t.NewInstrument(sr)
 }
@@ -159,6 +170,8 @@ func (t *Track) NewInstrument(sr float64) (inst.Instrument, error) {
 		return inst.NewKit(sr, p), nil
 	case inst.SamplerParams:
 		return inst.NewSampler(sr, p, nil), nil
+	case inst.WaveParams:
+		return inst.NewWave(sr, 120, p), nil
 	}
 	return nil, fmt.Errorf("unknown instrument %q", t.Inst)
 }
@@ -239,6 +252,8 @@ func (t *Track) Params() []InstParam {
 		}
 	case "sampler":
 		return samplerParams(t.Sampler)
+	case "wave":
+		return waveParams(t.Wave)
 	case "kit":
 		k := t.Kit
 		out := []InstParam{num("Kit", "Kit gain", "dB", -36, 6, 0.5, &k.GainDB)}
@@ -352,6 +367,8 @@ func Presets(instrument string) []Preset {
 				p.Ratio, p.Index, p.IndexDecay, p.Decay, p.Sustain, p.Release = 4, 2.5, 0.05, 0.5, 0, 0.3
 			}),
 		}
+	case "wave":
+		return wavePresets()
 	case "sampler":
 		keep := func(name string, f func(*inst.SamplerParams)) Preset {
 			return Preset{name, func(t *Track) {

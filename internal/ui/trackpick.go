@@ -9,6 +9,7 @@ var trackKinds = []struct{ kind, label, desc string }{
 	{"pluck", "Synth (pluck)", "bass, leads, keys"},
 	{"pad", "Pad", "slow, wide, chorused"},
 	{"fm", "FM", "bells, e-piano, metallic bass"},
+	{"wave", "Wavetable", "2 morphing oscillators, unison, mod matrix"},
 	{"drums", "Drums", "drum machine with a step grid"},
 	{"sampler", "Sampler", "plays a WAV you load with :sample"},
 }

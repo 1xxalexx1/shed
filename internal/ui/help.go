@@ -60,8 +60,8 @@ var helpTyping = helpSection{"Musical typing (K)", [][2]string{
 var helpCommands = helpSection{"Commands", [][2]string{
 	{":w [name]", "save (as)"}, {":q  :q!  :wq", "quit"}, {":bpm 96", "tempo"},
 	{":loop 1 5", "loop bars 1 to 5"}, {":export [file.wav]", "render to WAV"}, {":export stems [dir]", "one WAV per track"},
-	{":track add KIND [name]", "pluck pad fm drums sampler"}, {":track rm | rename NAME", ""},
-	{":inst pluck|pad|fm", "swap instrument"}, {":sample FILE.wav", "load into sampler track"},
+	{":track add KIND [name]", "pluck pad fm wave drums sampler"}, {":track rm | rename NAME", ""},
+	{":inst pluck|pad|fm|wave", "swap instrument"}, {":sample FILE.wav", "load into sampler track"},
 	{":undo  :redo", ""}, {":recover", "load a newer autosave"},
 }}
 

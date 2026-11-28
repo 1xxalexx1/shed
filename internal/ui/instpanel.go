@@ -199,6 +199,14 @@ func (m *Model) instView(w, h int) string {
 	}
 	lines := []string{pad(sTitle.Render("Instrument")+sMuted.Render(fmt.Sprintf(" — %s (%s)   j/k param · h/l adjust · H/L ×10 · p presets · a audition", t.Name, desc)), w)}
 	rows := h - 1
+	// Wavetable tracks get a scope and mod overview on the right.
+	lw := w
+	var side []string
+	if t.Wave != nil && w >= 110 {
+		sw := min(48, w-76)
+		lw = w - sw - 1
+		side = waveSide(t, x.track, sw, rows)
+	}
 	if x.presets {
 		lines[0] = pad(sTitle.Render("Presets")+sMuted.Render(fmt.Sprintf(" — %s   enter load · esc back", t.Inst)), w)
 		for i, pr := range project.Presets(t.Inst) {
@@ -206,7 +214,7 @@ func (m *Model) instView(w, h int) string {
 			if i == x.preset {
 				st = sSel
 			}
-			lines = append(lines, pad("  "+st.Render(pad(pr.Name, 20)), w))
+			lines = append(lines, pad("  "+st.Render(pad(pr.Name, 20)), lw))
 		}
 	} else {
 		ps := t.Params()
@@ -215,7 +223,7 @@ func (m *Model) instView(w, h int) string {
 		} else if x.param >= x.scroll+rows {
 			x.scroll = x.param - rows + 1
 		}
-		barW := max(10, min(36, w-50))
+		barW := max(10, min(36, lw-50))
 		for i := x.scroll; i < len(ps) && i < x.scroll+rows; i++ {
 			p := ps[i]
 			v := p.Get()
@@ -233,11 +241,16 @@ func (m *Model) instView(w, h int) string {
 			if i == 0 || ps[i-1].Group != p.Group {
 				group = p.Group
 			}
-			lines = append(lines, pad("  "+sMuted.Render(pad(trunc(group, 9), 9))+" "+lab.Render(pad(trunc(p.Label, 18), 18))+" "+bar+" "+sText.Render(p.Format(v)), w))
+			lines = append(lines, pad("  "+sMuted.Render(pad(trunc(group, 9), 9))+" "+lab.Render(pad(trunc(p.Label, 18), 18))+" "+bar+" "+sText.Render(p.Format(v)), lw))
 		}
 	}
 	for len(lines) < h {
-		lines = append(lines, strings.Repeat(" ", w))
+		lines = append(lines, strings.Repeat(" ", lw))
+	}
+	if side != nil {
+		for i := 1; i < h; i++ {
+			lines[i] = pad(lines[i], lw) + " " + side[i-1]
+		}
 	}
 	return strings.Join(lines[:h], "\n")
 }

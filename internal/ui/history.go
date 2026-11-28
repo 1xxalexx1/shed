@@ -83,6 +83,8 @@ func instMatches(in inst.Instrument, name string) bool {
 		return name == "pad"
 	case *inst.FM:
 		return name == "fm"
+	case *inst.Wave:
+		return name == "wave"
 	case *inst.Kit:
 		return name == "kit"
 	case *inst.Sampler:

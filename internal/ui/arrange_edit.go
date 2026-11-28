@@ -239,18 +239,18 @@ func (m *Model) rebuildSong(tracks []*engine.Track) {
 
 func (m *Model) trackCommand(args []string) {
 	if len(args) == 0 {
-		m.status = "Usage: :track add pluck|pad|fm|drums|sampler [name], :track rm, :track rename NAME"
+		m.status = "Usage: :track add pluck|pad|fm|wave|drums|sampler [name], :track rm, :track rename NAME"
 		return
 	}
 	switch args[0] {
 	case "add":
 		if len(args) < 2 {
-			m.status = "Usage: :track add pluck|pad|fm|drums|sampler [name]"
+			m.status = "Usage: :track add pluck|pad|fm|wave|drums|sampler [name]"
 			return
 		}
 		name := strings.Join(args[2:], " ")
 		if name == "" {
-			name = map[string]string{"synth": "Synth", "pluck": "Pluck", "pad": "Pad", "fm": "FM", "drums": "Drums", "kit": "Drums", "sampler": "Sampler"}[args[1]]
+			name = map[string]string{"synth": "Synth", "pluck": "Pluck", "pad": "Pad", "fm": "FM", "wave": "Wave", "drums": "Drums", "kit": "Drums", "sampler": "Sampler"}[args[1]]
 			if name == "" {
 				name = "Track"
 			}

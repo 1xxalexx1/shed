@@ -185,6 +185,9 @@ func (e *Engine) SetTiming(t seq.Timing) {
 		for _, fxi := range tr.Inserts {
 			fxi.SetTempo(t.BPM)
 		}
+		if ti, ok := tr.Inst.(interface{ SetTempo(float64) }); ok {
+			ti.SetTempo(t.BPM)
+		}
 	}
 	for _, fxi := range e.song.MasterInserts {
 		fxi.SetTempo(t.BPM)

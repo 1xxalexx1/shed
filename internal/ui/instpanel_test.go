@@ -84,3 +84,47 @@ func TestKitPanel(t *testing.T) {
 		t.Fatal("kit tune not applied")
 	}
 }
+
+func TestWaveTrackPanel(t *testing.T) {
+	m := press(testModel(t, 140, 40), "N", "j", "j", "j", "enter") // Wavetable
+	drain(m)
+	ti := len(m.proj.Tracks) - 1
+	w, ok := m.song.Tracks[ti].Inst.(*inst.Wave)
+	if !ok || m.proj.Tracks[ti].Inst != "wave" {
+		t.Fatalf("picker made %q", m.proj.Tracks[ti].Inst)
+	}
+	m = press(m, "I")
+	view := m.View()
+	for _, l := range strings.Split(view, "\n") {
+		if lipgloss.Width(l) != 140 {
+			t.Fatalf("line width %d", lipgloss.Width(l))
+		}
+	}
+	if !strings.Contains(view, "Mod matrix") || !strings.Contains(view, "Wavetable") {
+		t.Fatal("wave panel/scope missing")
+	}
+	// Wavetable choice is param 1: step it to "pulse"... from basic.
+	m = press(m, "j", "l")
+	drain(m)
+	if m.proj.Tracks[ti].Wave.Osc[0].Table != "pulse" || w.P.Osc[0].Table != 1 {
+		t.Fatalf("table %q live %d", m.proj.Tracks[ti].Wave.Osc[0].Table, w.P.Osc[0].Table)
+	}
+	m = press(m, "p", "j", "enter") // Supersaw
+	drain(m)
+	if w.P.Osc[0].Unison != 8 {
+		t.Fatal("preset not live")
+	}
+	m = ctrl(m, tea.KeyCtrlZ)
+	drain(m)
+	if w.P.Osc[0].Unison == 8 {
+		t.Fatal("undo did not revert the preset live")
+	}
+	// :inst swaps a pluck track to wave and back.
+	m = press(m, "esc", "tab")
+	m.sel = 1
+	m, _ = typeCmd(m, "inst wave")
+	drain(m)
+	if _, ok := m.song.Tracks[1].Inst.(*inst.Wave); !ok {
+		t.Fatal(":inst wave did not swap")
+	}
+}

@@ -117,7 +117,7 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 		m.loadSample(strings.Join(f[1:], " "))
 	case "inst":
 		if len(f) != 2 {
-			m.status = "Usage: :inst pluck|pad|fm"
+			m.status = "Usage: :inst pluck|pad|fm|wave"
 			break
 		}
 		m.setInstrument(f[1])

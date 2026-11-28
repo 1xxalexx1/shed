@@ -40,8 +40,17 @@ the shell.
 - **Piano roll** with velocity shading, and a **drum grid** step sequencer
   with per-step velocity, swing, and 8 to 64 steps.
 - **Instruments**: `pluck` (two-oscillator subtractive), `pad` (unison +
-  chorus), `fm` (two-operator), a synthesized drum `kit`, and a `sampler`
-  that plays your WAVs. Each has presets and an editable parameter panel.
+  chorus), `fm` (two-operator), a synthesized drum `kit`, a `sampler` that
+  plays your WAVs, and `wave`, a wavetable synth (below). Each has presets
+  and an editable parameter panel.
+- **`wave`**: two oscillators morphing through 8 built-in band-limited
+  wavetables (basic, pulse, harmonics, vowel, sync, fold, steps, organ),
+  up to 8 unison voices each with detune and stereo spread, sync / bend /
+  mirror / FM warps, sub and noise, a driven 12/24 dB multimode filter,
+  three envelopes, two LFOs with tempo sync, an 8-slot mod matrix, and
+  mono legato with glide. The panel shows both oscillators' waveforms live
+  and the active mod routes. Presets include Supersaw, Reese bass, Wobble,
+  Vowel lead, Evolving pad, Sync lead, Digital pluck, and FM growl.
 - **Mixer**: volume, pan, mute/solo, and four effect slots per track plus
   master. Effects: EQ, compressor, drive, filter with LFO, tempo-synced
   delay, reverb.
@@ -78,7 +87,7 @@ space                      play
 e                          edit the drum clip under the cursor
 hjkl, enter                move around, toggle steps
 tab                        back to the tracks
-N                          add a track (synth, pad, FM, drums, sampler)
+N                          add a track (synth, pad, FM, wavetable, drums, sampler)
 n                          new clip on the selected track
 j, enter                   select Bass, open its piano roll
 space, K, a s d f          stop, then musical typing: step-enter C D E F
@@ -101,8 +110,8 @@ shed new NAME                      create NAME.shed/ on disk without opening it
 ```
 
 Inside the app: `:w [name]`, `:q`, `:wq`, `:bpm 96`, `:loop 1 5`,
-`:export [file.wav]`, `:export stems`, `:track add pluck|pad|fm|drums|sampler [name]`,
-`:track rm`, `:track rename NAME`, `:inst pluck|pad|fm`, `:sample FILE.wav`,
+`:export [file.wav]`, `:export stems`, `:track add pluck|pad|fm|wave|drums|sampler [name]`,
+`:track rm`, `:track rename NAME`, `:inst pluck|pad|fm|wave`, `:sample FILE.wav`,
 `:undo`, `:redo`, `:recover`.
 
 ## Project format

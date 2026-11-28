@@ -69,6 +69,7 @@ type Track struct {
 	FM       *FM      `toml:"fm,omitempty"`
 	Kit      *Kit     `toml:"kit,omitempty"`
 	Sampler  *Sampler `toml:"sampler,omitempty"`
+	Wave     *Wave    `toml:"wave,omitempty"`
 	Effects  []Effect `toml:"effects,omitempty"`
 	Clips    []Clip   `toml:"clips"`
 }
@@ -168,10 +169,11 @@ func (p *Project) Validate() error {
 		case t.Type == "synth" && t.Inst == "pluck" && t.Pluck != nil:
 		case t.Type == "synth" && t.Inst == "pad" && t.Pad != nil:
 		case t.Type == "synth" && t.Inst == "fm" && t.FM != nil:
+		case t.Type == "synth" && t.Inst == "wave" && t.Wave != nil:
 		case t.Type == "drums" && t.Inst == "kit" && t.Kit != nil:
 		case t.Type == "sampler" && t.Inst == "sampler" && t.Sampler != nil:
 		default:
-			return fmt.Errorf("track %d %q: unsupported %s/%s track (this build has synth with pluck, pad, or fm, and drums with kit)", i+1, t.Name, t.Type, t.Inst)
+			return fmt.Errorf("track %d %q: unsupported %s/%s track (this build has synth with pluck, pad, fm, or wave, drums with kit, and sampler)", i+1, t.Name, t.Type, t.Inst)
 		}
 		if _, err := t.RuntimeParams(); err != nil {
 			return fmt.Errorf("track %d %q: %w", i+1, t.Name, err)
@@ -228,6 +230,11 @@ func Load(dir string) (*Project, error) {
 	}
 	p.Dir = dir
 	p.loadSamples(dir)
+	for i := range p.Tracks {
+		if p.Tracks[i].Wave != nil {
+			p.Tracks[i].Wave.normalize()
+		}
+	}
 	return p, p.Validate()
 }
 

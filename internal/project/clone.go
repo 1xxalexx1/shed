@@ -22,6 +22,14 @@ func (p *Project) Clone() *Project {
 			v := *t.FM
 			t.FM = &v
 		}
+		if t.Wave != nil {
+			v := *t.Wave
+			v.Osc = append([]WaveOsc(nil), v.Osc...)
+			v.Env = append([]WaveEnv(nil), v.Env...)
+			v.LFO = append([]WaveLFO(nil), v.LFO...)
+			v.Mod = append([]WaveMod(nil), v.Mod...)
+			t.Wave = &v
+		}
 		if t.Sampler != nil {
 			v := *t.Sampler
 			t.Sampler = &v

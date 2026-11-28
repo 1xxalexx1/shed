@@ -1,0 +1,17 @@
+# build
+/shed
+/dist/
+*.exe
+*.test
+*.out
+coverage.*
+
+# projects
+*.shed/renders/
+*.autosave
+
+# editor / os
+.DS_Store
+.idea/
+.vscode/
+*.swp

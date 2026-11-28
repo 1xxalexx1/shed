@@ -126,6 +126,8 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 			break
 		}
 		m.setInstrument(f[1])
+	case "midi":
+		m.midiStatus()
 	case "metro", "countin", "quantize":
 		m.recCommand(f)
 	case "recover":

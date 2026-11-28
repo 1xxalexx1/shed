@@ -71,7 +71,7 @@ func (m *Model) typingKey(k string) (tea.Cmd, bool) {
 		pitch = inst.PieceInfo[pc].Note
 		if m.focus == focusEditor && m.edKind == edDrums && !m.recLive() {
 			m.drum.row = pc
-			m.typeIntoDrums()
+			m.typeIntoDrums(m.typeVel)
 		}
 	} else {
 		semi, ok := pianoKeys[k]
@@ -80,7 +80,7 @@ func (m *Model) typingKey(k string) (tea.Cmd, bool) {
 		}
 		pitch = min(127, (m.octave+1)*12+semi)
 		if m.focus == focusEditor && m.edKind == edRoll && !m.recLive() {
-			m.typeIntoRoll(pitch)
+			m.typeIntoRoll(pitch, m.typeVel)
 		}
 	}
 	if m.recLive() {
@@ -122,7 +122,7 @@ func (m *Model) patternTick(pattern string, track int, grid int64) (int64, bool)
 	return 0, false
 }
 
-func (m *Model) typeIntoRoll(pitch int) {
+func (m *Model) typeIntoRoll(pitch, vel int) {
 	r := &m.roll
 	p := r.pat(m.proj)
 	if p == nil {
@@ -133,7 +133,7 @@ func (m *Model) typeIntoRoll(pitch int) {
 		at = r.cur
 	}
 	if noteAt(p, at, pitch) < 0 {
-		p.Notes = append(p.Notes, seq.Note{Tick: at, Len: r.grid, Pitch: pitch, Vel: m.typeVel})
+		p.Notes = append(p.Notes, seq.Note{Tick: at, Len: r.grid, Pitch: pitch, Vel: vel})
 		m.patternChanged(r.pattern)
 	}
 	r.pitch = pitch
@@ -142,7 +142,7 @@ func (m *Model) typeIntoRoll(pitch int) {
 	}
 }
 
-func (m *Model) typeIntoDrums() {
+func (m *Model) typeIntoDrums(vel int) {
 	d := &m.drum
 	p := m.proj.Patterns[d.pattern]
 	if p == nil {
@@ -154,7 +154,7 @@ func (m *Model) typeIntoDrums() {
 		step = int(at / seq.Sixteenth)
 	}
 	if stepNote(p, d.row, step) < 0 {
-		p.Notes = append(p.Notes, seq.Note{Tick: int64(step) * seq.Sixteenth, Len: seq.Sixteenth, Pitch: inst.PieceInfo[d.row].Note, Vel: m.typeVel})
+		p.Notes = append(p.Notes, seq.Note{Tick: int64(step) * seq.Sixteenth, Len: seq.Sixteenth, Pitch: inst.PieceInfo[d.row].Note, Vel: vel})
 		m.patternChanged(d.pattern)
 	}
 	if !live {

@@ -66,7 +66,7 @@ var helpCommands = helpSection{"Commands", [][2]string{
 	{":track add KIND [name]", "pluck pad fm wave drums sampler"}, {":track rm | rename NAME", ""},
 	{":inst pluck|pad|fm|wave", "swap instrument"}, {":sample FILE.wav", "load into sampler track"},
 	{":undo  :redo", ""}, {":recover", "load a newer autosave"},
-	{":metro on|off", ""}, {":countin 0-4", "bars before recording"}, {":quantize 1/16|off", "record quantize"},
+	{":midi", "show MIDI inputs"}, {":metro on|off", ""}, {":countin 0-4", "bars before recording"}, {":quantize 1/16|off", "record quantize"},
 }}
 
 func (m Model) helpSections() []helpSection {

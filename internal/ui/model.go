@@ -85,6 +85,7 @@ type Model struct {
 
 	cmdOn     bool
 	rec       recState
+	midi      midiState
 	counting  bool  // count-in running (from the engine)
 	countLeft int64 // count-in frames left
 	comp      completion
@@ -116,7 +117,7 @@ func (m Model) Unsaved() Model { m.dirty = true; return m }
 // WithStatus sets the initial status-bar message.
 func (m Model) WithStatus(s string) Model { m.status = s; return m }
 
-func (m Model) Init() tea.Cmd { return tea.Batch(tick(), autosaveTick()) }
+func (m Model) Init() tea.Cmd { return tea.Batch(tick(), autosaveTick(), m.waitMIDI()) }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
@@ -140,6 +141,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.master = max(m.eng.TakeMasterPeak(), m.master*0.8)
 		m.follow()
 		return m, tick()
+	case midiMsg:
+		return m.onMIDI(msg), m.waitMIDI()
 	case autosaveMsg:
 		m.autosave()
 		return m, autosaveTick()

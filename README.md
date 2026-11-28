@@ -62,6 +62,10 @@ the shell.
   into the selected track, quantized to 1/16 unless you say otherwise; with
   the loop on, every pass overdubs. `C` toggles the metronome. A whole take
   is one undo step.
+- **MIDI keyboards** (Linux): plugged-in controllers are picked up at start
+  with no extra software (shed reads the kernel's raw MIDI ports). They play
+  the selected track, step-enter into an open editor, and record with real
+  note lengths and sustain pedal. macOS MIDI isn't done yet.
 - **Undo/redo** (200 steps), **autosave** with recovery, vim-style `:`
   commands with tab completion (including file paths), and `?` help for
   whatever pane you're in.
@@ -156,7 +160,7 @@ Pre-alpha, but it makes music. Milestones from the [spec](docs/SPEC.md):
 - [x] M1 Beep: transport, synth track, piano roll, save/load, WAV export
 - [x] M2 Beat: drum kit and grid, multiple tracks, clip editing, loops
 - [x] M3 Band: mixer, effects, pad, fm, sampler, musical typing, undo/redo
-- [ ] M4 Booth: audio and MIDI recording, metronome, count-in (stems, metronome, count-in and note recording are done)
+- [ ] M4 Booth: audio and MIDI recording, metronome, count-in (stems, metronome, count-in, note and MIDI recording are done; audio recording is next)
 - [ ] M5 Polish: themes, config file, release binaries
 
 The engine renders offline with the same code as live playback, so exports

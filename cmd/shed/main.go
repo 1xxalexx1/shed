@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -208,6 +209,21 @@ func cmdOpen(dir string) error {
 	}
 	defer out.Close()
 	m := ui.New(p, dir, eng, song)
+	midiNote := ""
+	ins, merrs := device.OpenMIDIInputs()
+	if len(ins) > 0 {
+		ch := make(chan device.MIDIMsg, 256)
+		var names []string
+		for _, in := range ins {
+			in.Listen(ch)
+			defer in.Close()
+			names = append(names, in.Name)
+		}
+		m = m.WithMIDI(ch, names)
+		midiNote = "MIDI in: " + strings.Join(names, ", ") + "."
+	} else if len(merrs) > 0 && runtime.GOOS == "linux" {
+		midiNote = "Couldn't open MIDI input: " + merrs[0].Error()
+	}
 	if len(p.Warnings) > 0 && note == "" {
 		note = p.Warnings[0]
 		if len(p.Warnings) > 1 {
@@ -222,6 +238,9 @@ func cmdOpen(dir string) error {
 		if note == "" {
 			note = "New song. Press space to play, :w to save as " + dir + "."
 		}
+	}
+	if midiNote != "" {
+		note = strings.TrimSpace(note + " " + midiNote)
 	}
 	if note != "" {
 		m = m.WithStatus(note)

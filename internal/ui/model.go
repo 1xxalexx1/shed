@@ -136,6 +136,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.exporting = false
 		if msg.err != nil {
 			m.status = "Couldn't export: " + msg.err.Error()
+		} else if msg.stems > 0 {
+			m.status = fmt.Sprintf("Exported %d stems to %s.", msg.stems, msg.path)
 		} else {
 			m.status = fmt.Sprintf("Exported %s (%.1f s).", msg.path, msg.secs)
 		}

@@ -36,6 +36,7 @@ Render flags:
   -rate HZ     44100 or 48000 (default 48000)
   -loop        render only the loop region
   -tail SEC    max release tail after the end (default 4)
+  -stems       one WAV per track, in OUT-stems/ (master effects bypassed)
 `
 
 func main() {
@@ -97,6 +98,7 @@ func cmdRender(args []string) error {
 	rate := fs.Int("rate", 48000, "sample rate")
 	loopOnly := fs.Bool("loop", false, "render loop region only")
 	tail := fs.Float64("tail", 4, "max tail seconds")
+	stems := fs.Bool("stems", false, "write one WAV per track instead of a mix")
 	// Allow the project path before or after flags.
 	var pos []string
 	for len(args) > 0 {
@@ -145,7 +147,24 @@ func cmdRender(args []string) error {
 	if err != nil {
 		return err
 	}
-	secs, err := export.WAV(*out, song, export.Options{Rate: *rate, Format: format, Start: start, End: end, MaxTail: *tail})
+	opts := export.Options{Rate: *rate, Format: format, Start: start, End: end, MaxTail: *tail}
+	if *stems {
+		sdir := *out
+		if strings.HasSuffix(sdir, ".wav") {
+			sdir = strings.TrimSuffix(sdir, ".wav") + "-stems"
+		}
+		names := make([]string, len(p.Tracks))
+		for i, t := range p.Tracks {
+			names[i] = t.Name
+		}
+		files, err := export.Stems(sdir, names, func() (*engine.Song, error) { return p.BuildSong(float64(*rate)) }, opts)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("Wrote %d stems to %s.\n", len(files), sdir)
+		return nil
+	}
+	secs, err := export.WAV(*out, song, opts)
 	if err != nil {
 		return err
 	}

@@ -16,9 +16,10 @@ import (
 )
 
 type exportDoneMsg struct {
-	path string
-	secs float64
-	err  error
+	path  string
+	secs  float64
+	stems int
+	err   error
 }
 
 // cmdKey handles a key while the : prompt is open.
@@ -172,7 +173,14 @@ func (m Model) export(args []string) (tea.Model, tea.Cmd) {
 		m.status = "Already exporting. Hang on."
 		return m, nil
 	}
+	stems := len(args) > 0 && args[0] == "stems"
+	if stems {
+		args = args[1:]
+	}
 	path := filepath.Join(m.dir, "renders", m.proj.Name+".wav")
+	if stems {
+		path = filepath.Join(m.dir, "renders", "stems")
+	}
 	if len(args) > 0 {
 		path = args[0]
 	}
@@ -197,8 +205,21 @@ func (m Model) export(args []string) (tea.Model, tea.Cmd) {
 	}
 	m.exporting = true
 	m.status = "Exporting " + path + "..."
+	opts := export.Options{Rate: rate, Format: wav.PCM24, End: end, MaxTail: 4}
+	if stems {
+		// Snapshot now: the render goroutine must not touch the live project.
+		snap := m.proj.Clone()
+		names := make([]string, len(snap.Tracks))
+		for i, t := range snap.Tracks {
+			names[i] = t.Name
+		}
+		return m, func() tea.Msg {
+			files, err := export.Stems(path, names, func() (*engine.Song, error) { return snap.BuildSong(rate) }, opts)
+			return exportDoneMsg{path: path, stems: len(files), err: err}
+		}
+	}
 	return m, func() tea.Msg {
-		secs, err := export.WAV(path, song, export.Options{Rate: rate, Format: wav.PCM24, End: end, MaxTail: 4})
-		return exportDoneMsg{path, secs, err}
+		secs, err := export.WAV(path, song, opts)
+		return exportDoneMsg{path: path, secs: secs, err: err}
 	}
 }

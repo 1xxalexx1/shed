@@ -133,3 +133,19 @@ func TestBurstTypingSplitsIntoKeys(t *testing.T) {
 		t.Fatalf("burst-typed :bpm 90 gave %v", got)
 	}
 }
+
+func TestExportStemsCommand(t *testing.T) {
+	m := testModel(t, 140, 40)
+	out := filepath.Join(t.TempDir(), "st")
+	m, cmd := typeCmd(m, "export stems "+out)
+	if cmd == nil {
+		t.Fatalf("no export started: %s", m.status)
+	}
+	done := cmd().(exportDoneMsg)
+	if done.err != nil || done.stems != 3 {
+		t.Fatalf("stems %d err %v", done.stems, done.err)
+	}
+	if _, err := os.Stat(filepath.Join(out, "03-keys.wav")); err != nil {
+		t.Fatal(err)
+	}
+}

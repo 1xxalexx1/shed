@@ -3,6 +3,7 @@ package ui
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"time"
 
@@ -63,6 +64,7 @@ type Model struct {
 	edKind  edKind
 	roll    roll
 	drum    drumGrid
+	hist    history
 	timing  seq.Timing // UI copy; the engine's copy is changed by command
 
 	cmdOn     bool
@@ -128,22 +130,42 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return model, tea.Batch(cmds...)
 		}
-		if m.cmdOn {
-			return m.cmdKey(msg)
-		}
-		armed := m.quitArmed
-		m.quitArmed = false
-		if msg.String() == "q" {
-			if m.dirty && !armed {
-				m.quitArmed = true
-				m.status = "Unsaved changes. Press q again to quit, or ctrl+s to save."
+		if !m.cmdOn {
+			switch msg.String() {
+			case "ctrl+z":
+				m.undo()
+				return m, nil
+			case "ctrl+y":
+				m.redo()
 				return m, nil
 			}
-			return m.quit()
 		}
-		return m.key(msg)
+		before := m.proj.Clone()
+		nm, cmd := m.handleKey(msg)
+		mm := nm.(Model)
+		if !reflect.DeepEqual(before, mm.proj) && mm.proj == m.proj {
+			mm.hist.push(before)
+		}
+		return mm, cmd
 	}
 	return m, nil
+}
+
+func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.cmdOn {
+		return m.cmdKey(msg)
+	}
+	armed := m.quitArmed
+	m.quitArmed = false
+	if msg.String() == "q" {
+		if m.dirty && !armed {
+			m.quitArmed = true
+			m.status = "Unsaved changes. Press q again to quit, or ctrl+s to save."
+			return m, nil
+		}
+		return m.quit()
+	}
+	return m.key(msg)
 }
 
 func (m *Model) edTrack() int {

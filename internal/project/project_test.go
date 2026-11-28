@@ -139,3 +139,20 @@ func TestKitRejectsBadParams(t *testing.T) {
 		t.Fatal("accepted decay 99")
 	}
 }
+
+func TestCloneIsDeep(t *testing.T) {
+	p := NewStarter("x")
+	q := p.Clone()
+	if !reflect.DeepEqual(p, q) {
+		t.Fatal("clone differs")
+	}
+	q.Tracks[0].Clips[0].Start = 99
+	q.Tracks[0].Kit.Kick.Mute = true
+	q.Tracks[1].Pluck.Cutoff = 1
+	q.Patterns["bass1"].Notes[0].Pitch = 1
+	q.Tracks = append(q.Tracks, Track{})
+	if p.Tracks[0].Clips[0].Start == 99 || p.Tracks[0].Kit.Kick.Mute || p.Tracks[1].Pluck.Cutoff == 1 ||
+		p.Patterns["bass1"].Notes[0].Pitch == 1 || len(p.Tracks) != 3 {
+		t.Fatal("clone shares state with original")
+	}
+}

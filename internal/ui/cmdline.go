@@ -106,6 +106,10 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 		return m.export(f[1:])
 	case "track":
 		m.trackCommand(f[1:])
+	case "undo", "u":
+		m.undo()
+	case "redo":
+		m.redo()
 	default:
 		m.status = fmt.Sprintf("Unknown command :%s. Try :w, :q, :bpm, :loop, :track, :export.", f[0])
 	}

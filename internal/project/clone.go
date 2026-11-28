@@ -1,0 +1,28 @@
+package project
+
+import "github.com/1xxalexx1/shed/internal/seq"
+
+// Clone returns a deep copy of the project, sharing nothing mutable.
+func (p *Project) Clone() *Project {
+	q := *p
+	q.Tracks = make([]Track, len(p.Tracks))
+	for i, t := range p.Tracks {
+		t.Clips = append([]Clip(nil), t.Clips...)
+		if t.Pluck != nil {
+			v := *t.Pluck
+			t.Pluck = &v
+		}
+		if t.Kit != nil {
+			v := *t.Kit
+			t.Kit = &v
+		}
+		q.Tracks[i] = t
+	}
+	q.Patterns = make(map[string]*seq.Pattern, len(p.Patterns))
+	for k, pat := range p.Patterns {
+		v := *pat
+		v.Notes = append([]seq.Note(nil), pat.Notes...)
+		q.Patterns[k] = &v
+	}
+	return &q
+}

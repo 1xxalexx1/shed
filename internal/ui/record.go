@@ -151,6 +151,9 @@ func (m *Model) writeNote(at, n int64, pitch, vel int) {
 		return
 	}
 	t := &m.proj.Tracks[ti]
+	if t.Type == "audio" {
+		return // audio tracks record sound, not notes
+	}
 	ci := m.clipAt(ti, at)
 	if ci < 0 {
 		if ci = m.newClipAt(ti, at); ci < 0 {

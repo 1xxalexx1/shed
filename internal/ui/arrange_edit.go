@@ -113,6 +113,10 @@ func (m *Model) arrangeKey(k string) bool {
 		m.openEditor()
 		return true
 	case "n":
+		if t.Type == "audio" {
+			m.status = "Audio tracks get clips from recording (R) or :sample FILE.wav."
+			return true
+		}
 		start := m.acur / m.bar() * m.bar()
 		moved := false
 		ci := m.newClipAt(ti, start)
@@ -206,6 +210,10 @@ func (m *Model) arrangeKey(k string) bool {
 		if ci < 0 {
 			return true
 		}
+		if t.Clips[ci].Audio != "" {
+			m.status = "Audio clips don't share patterns: nothing to make unique."
+			return true
+		}
 		old := m.proj.Patterns[t.Clips[ci].Pattern]
 		name := m.uniquePattern(strings.TrimRight(old.Name, "0123456789"))
 		cp := *old
@@ -279,20 +287,17 @@ func (m *Model) moveTrack(d int) {
 	m.status = fmt.Sprintf("Moved %s to position %d.", ts[j].Name, j+1)
 }
 
-// melodic reports whether a track plays pitched notes (anything but drums).
-func melodic(t *project.Track) bool { return t.Type != "drums" }
-
 // moveClipTrack moves clip ci of track ti to the nearest track in direction
 // d that plays the same kind of notes, keeping its position in time.
 func (m *Model) moveClipTrack(ti, ci, d int) {
 	src := &m.proj.Tracks[ti]
 	j := ti + d
-	for j >= 0 && j < len(m.proj.Tracks) && melodic(&m.proj.Tracks[j]) != melodic(src) {
+	for j >= 0 && j < len(m.proj.Tracks) && kindOf(&m.proj.Tracks[j]) != kindOf(src) {
 		j += d
 	}
 	if j < 0 || j >= len(m.proj.Tracks) {
-		kind, dir := "melodic", "below"
-		if !melodic(src) {
+		kind, dir := kindOf(src), "below"
+		if kind == "drums" {
 			kind = "drum"
 		}
 		if d < 0 {
@@ -349,18 +354,18 @@ func (m *Model) rebuildSong(tracks []*engine.Track) {
 
 func (m *Model) trackCommand(args []string) {
 	if len(args) == 0 {
-		m.status = "Usage: :track add pluck|pad|fm|wave|drums|sampler [name], :track rm, :track rename NAME"
+		m.status = "Usage: :track add pluck|pad|fm|wave|drums|sampler|audio [name], :track rm, :track rename NAME"
 		return
 	}
 	switch args[0] {
 	case "add":
 		if len(args) < 2 {
-			m.status = "Usage: :track add pluck|pad|fm|wave|drums|sampler [name]"
+			m.status = "Usage: :track add pluck|pad|fm|wave|drums|sampler|audio [name]"
 			return
 		}
 		name := strings.Join(args[2:], " ")
 		if name == "" {
-			name = map[string]string{"synth": "Synth", "pluck": "Pluck", "pad": "Pad", "fm": "FM", "wave": "Wave", "drums": "Drums", "kit": "Drums", "sampler": "Sampler"}[args[1]]
+			name = map[string]string{"synth": "Synth", "pluck": "Pluck", "pad": "Pad", "fm": "FM", "wave": "Wave", "drums": "Drums", "kit": "Drums", "sampler": "Sampler", "audio": "Audio"}[args[1]]
 			if name == "" {
 				name = "Track"
 			}
@@ -382,6 +387,9 @@ func (m *Model) trackCommand(args []string) {
 		m.status = fmt.Sprintf("Added %s track %q. Press n to make a clip.", args[1], name)
 		if t.Type == "sampler" {
 			m.status = fmt.Sprintf("Added sampler %q. Load a WAV with :sample path/to/file.wav", name)
+		}
+		if t.Type == "audio" {
+			m.status = fmt.Sprintf("Added audio track %q. R records from your input; :sample FILE.wav places a WAV.", name)
 		}
 	case "rm":
 		if len(m.proj.Tracks) <= 1 {

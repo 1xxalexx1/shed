@@ -4,13 +4,16 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/1xxalexx1/shed/internal/dsp"
+	"github.com/1xxalexx1/shed/internal/engine"
 	"github.com/1xxalexx1/shed/internal/fx"
 	"github.com/1xxalexx1/shed/internal/inst"
+	"github.com/1xxalexx1/shed/internal/seq"
 	"github.com/1xxalexx1/shed/internal/wav"
 )
 
@@ -113,21 +116,60 @@ func (p *Project) loadSamples(dir string) {
 	if p.Samples == nil {
 		p.Samples = map[string]*inst.Sample{}
 	}
-	for _, t := range p.Tracks {
-		if t.Sampler == nil || t.Sampler.File == "" {
-			continue
-		}
-		f := t.Sampler.File
+	for _, ref := range p.sampleRefs() {
+		f := ref.file
 		if _, ok := p.Samples[f]; ok {
 			continue
 		}
 		a, err := wav.ReadFile(filepath.Join(dir, f))
 		if err != nil {
-			p.Warnings = append(p.Warnings, fmt.Sprintf("track %q: couldn't load %s (%v); it will be silent", t.Name, f, err))
+			p.Warnings = append(p.Warnings, fmt.Sprintf("track %q: couldn't load %s (%v); it will be silent", ref.track, f, err))
+			p.Samples[f] = nil
 			continue
 		}
 		p.Samples[f] = &inst.Sample{L: a.L, R: a.R, Rate: float64(a.Rate)}
 	}
+}
+
+type sampleRef struct{ track, file string }
+
+// sampleRefs lists every audio file the project uses: sampler tracks'
+// samples and audio clips.
+func (p *Project) sampleRefs() []sampleRef {
+	var out []sampleRef
+	for _, t := range p.Tracks {
+		if t.Sampler != nil && t.Sampler.File != "" {
+			out = append(out, sampleRef{t.Name, t.Sampler.File})
+		}
+		for _, c := range t.Clips {
+			if c.Audio != "" {
+				out = append(out, sampleRef{t.Name, c.Audio})
+			}
+		}
+	}
+	return out
+}
+
+// AudioClips returns track i's audio clips for the engine. Clips whose
+// file is missing are left out.
+func (p *Project) AudioClips(i int) []engine.AudioClip {
+	var out []engine.AudioClip
+	for _, c := range p.Tracks[i].Clips {
+		if s := p.Samples[c.Audio]; c.Audio != "" && s != nil {
+			out = append(out, engine.AudioClip{Start: c.Start, Len: c.Length, Offset: c.Offset, L: s.L, R: s.R, Rate: s.Rate})
+		}
+	}
+	return out
+}
+
+// SampleTicks is how many ticks sample file rel lasts at the project tempo.
+func (p *Project) SampleTicks(rel string) int64 {
+	s := p.Samples[rel]
+	if s == nil || s.Rate <= 0 {
+		return 0
+	}
+	secs := float64(len(s.L)) / s.Rate
+	return int64(math.Ceil(secs * p.BPM / 60 * seq.PPQ))
 }
 
 // ImportSample copies a WAV into dir/samples/ (renaming if a different file
@@ -178,11 +220,8 @@ func (p *Project) ImportSample(dir, src string) (string, error) {
 // copySamples copies referenced sample files from one project dir to
 // another (used by save-as).
 func (p *Project) copySamples(from, to string) error {
-	for _, t := range p.Tracks {
-		if t.Sampler == nil || t.Sampler.File == "" {
-			continue
-		}
-		src, dst := filepath.Join(from, t.Sampler.File), filepath.Join(to, t.Sampler.File)
+	for _, ref := range p.sampleRefs() {
+		src, dst := filepath.Join(from, ref.file), filepath.Join(to, ref.file)
 		if _, err := os.Stat(dst); err == nil {
 			continue
 		}

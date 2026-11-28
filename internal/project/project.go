@@ -78,8 +78,9 @@ type Track struct {
 type Clip struct {
 	Start   int64  `toml:"start"`
 	Length  int64  `toml:"length"`
-	Offset  int64  `toml:"offset,omitempty"` // ticks into the pattern
-	Pattern string `toml:"pattern"`
+	Offset  int64  `toml:"offset,omitempty"` // ticks into the pattern (or audio)
+	Pattern string `toml:"pattern,omitempty"`
+	Audio   string `toml:"audio,omitempty"` // audio tracks: WAV path relative to the project
 }
 
 // Pluck is the on-disk form of inst.PluckParams.
@@ -172,15 +173,27 @@ func (p *Project) Validate() error {
 		case t.Type == "synth" && t.Inst == "wave" && t.Wave != nil:
 		case t.Type == "drums" && t.Inst == "kit" && t.Kit != nil:
 		case t.Type == "sampler" && t.Inst == "sampler" && t.Sampler != nil:
+		case t.Type == "audio" && t.Inst == "none":
 		default:
-			return fmt.Errorf("track %d %q: unsupported %s/%s track (this build has synth with pluck, pad, fm, or wave, drums with kit, and sampler)", i+1, t.Name, t.Type, t.Inst)
+			return fmt.Errorf("track %d %q: unsupported %s/%s track (this build has synth with pluck, pad, fm, or wave, drums with kit, sampler, and audio)", i+1, t.Name, t.Type, t.Inst)
 		}
 		if _, err := t.RuntimeParams(); err != nil {
 			return fmt.Errorf("track %d %q: %w", i+1, t.Name, err)
 		}
 		for _, c := range t.Clips {
-			if _, ok := p.Patterns[c.Pattern]; !ok {
-				return fmt.Errorf("track %q: clip references missing pattern %q", t.Name, c.Pattern)
+			switch {
+			case t.Type == "audio" && (c.Audio == "" || c.Pattern != ""):
+				return fmt.Errorf("track %q: audio clips need an audio file and no pattern", t.Name)
+			case t.Type == "audio":
+				if c.Offset < 0 {
+					return fmt.Errorf("track %q: audio clip has negative offset", t.Name)
+				}
+			case c.Audio != "":
+				return fmt.Errorf("track %q: only audio tracks can hold audio clips", t.Name)
+			default:
+				if _, ok := p.Patterns[c.Pattern]; !ok {
+					return fmt.Errorf("track %q: clip references missing pattern %q", t.Name, c.Pattern)
+				}
 			}
 			if c.Start < 0 || c.Length <= 0 {
 				return fmt.Errorf("track %q: clip at %d has bad length %d", t.Name, c.Start, c.Length)
@@ -371,6 +384,9 @@ func writeAtomic(path string, data []byte) error {
 func (p *Project) CompileTrack(i int) []seq.Event {
 	t := p.Tracks[i]
 	clips := make([]seq.Clip, 0, len(t.Clips))
+	if t.Type == "audio" {
+		return nil
+	}
 	for _, c := range t.Clips {
 		clips = append(clips, seq.Clip{Start: c.Start, Len: c.Length, Offset: c.Offset, Pattern: p.Patterns[c.Pattern]})
 	}
@@ -392,6 +408,7 @@ func (p *Project) BuildSong(sr float64) (*engine.Song, error) {
 			return nil, fmt.Errorf("track %q: %w", t.Name, err)
 		}
 		tr := engine.NewTrack(in, p.CompileTrack(i))
+		tr.Audio = p.AudioClips(i)
 		if tr.Inserts, err = BuildEffects(t.Effects, sr, p.BPM); err != nil {
 			return nil, fmt.Errorf("track %q: %w", t.Name, err)
 		}

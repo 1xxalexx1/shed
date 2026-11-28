@@ -35,6 +35,10 @@ func (m *Model) openEditor() {
 		return
 	}
 	t := &m.proj.Tracks[m.sel]
+	if t.Type == "audio" {
+		m.status = "Audio clips have no editor. Move, trim and split them here; :sample FILE.wav adds one."
+		return
+	}
 	head := m.acur
 	name := ""
 	for _, c := range t.Clips {
@@ -102,6 +106,10 @@ func (m *Model) trackChanged(i int) {
 		return
 	}
 	ev, tr := m.proj.CompileTrack(i), m.song.Tracks[i]
+	if m.proj.Tracks[i].Type == "audio" {
+		m.sendAudio(i)
+		return
+	}
 	if m.rec.on && m.playing {
 		skip := max(m.rec.quant, seq.Sixteenth)
 		m.send(func(e *engine.Engine) { e.MergeEvents(tr, ev, skip) })

@@ -46,3 +46,11 @@ func ApplyParams(in Instrument, p any) {
 		}
 	}
 }
+
+// None is the silent instrument of audio tracks.
+type None struct{}
+
+func (None) NoteOn(pitch, vel int) {}
+func (None) NoteOff(pitch int)     {}
+func (None) AllOff()               {}
+func (None) Render(l, r []float32) {}

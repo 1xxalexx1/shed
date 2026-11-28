@@ -40,8 +40,12 @@ func (m *Model) loadSample(path string) {
 	}
 	ti := m.sel
 	t := &m.proj.Tracks[ti]
+	if t.Type == "audio" {
+		m.placeAudio(path)
+		return
+	}
 	if t.Type != "sampler" {
-		m.status = "Select a sampler track first (:track add sampler)."
+		m.status = "Select a sampler or audio track first (:track add sampler|audio)."
 		return
 	}
 	rel, err := m.proj.ImportSample(m.dir, expandHome(path))
@@ -189,6 +193,9 @@ func (m *Model) instView(w, h int) string {
 	}
 	t := &m.proj.Tracks[x.track]
 	desc := t.Inst
+	if t.Type == "audio" {
+		desc = "audio track: no instrument. R records, :sample FILE.wav places a WAV"
+	}
 	if t.Sampler != nil {
 		desc = "sampler: " + t.Sampler.File
 		if t.Sampler.File == "" {

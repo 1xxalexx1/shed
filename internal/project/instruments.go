@@ -72,8 +72,10 @@ func NewTrack(kind, name string) (Track, error) {
 		t.Type, t.Inst = "drums", "kit"
 	case "sampler":
 		t.Type, t.Inst = "sampler", "sampler"
+	case "audio":
+		t.Type, t.Inst = "audio", "none"
 	default:
-		return t, fmt.Errorf("unknown track kind %q (use pluck, pad, fm, wave, drums, or sampler)", kind)
+		return t, fmt.Errorf("unknown track kind %q (use pluck, pad, fm, wave, drums, sampler, or audio)", kind)
 	}
 	t.fillDefaults()
 	return t, nil
@@ -128,6 +130,8 @@ func (t *Track) RuntimeParams() (any, error) {
 		return t.Kit.Params()
 	case "sampler":
 		return t.Sampler.Params()
+	case "none":
+		return nil, nil
 	}
 	return nil, fmt.Errorf("unknown instrument %q", t.Inst)
 }
@@ -141,6 +145,9 @@ func (p *Project) NewInstrument(t *Track, sr float64) (inst.Instrument, error) {
 			return nil, err
 		}
 		return inst.NewSampler(sr, sp, p.Samples[t.Sampler.File]), nil
+	}
+	if t.Inst == "none" {
+		return inst.None{}, nil
 	}
 	if t.Inst == "wave" {
 		wp, err := t.Wave.Params()

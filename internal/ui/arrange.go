@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"math"
+	"path/filepath"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -81,10 +82,15 @@ func (m Model) arrange(h int) string {
 			a := (cl.Start - m.scroll) / m.zoom
 			b := (cl.Start + cl.Length - m.scroll + m.zoom - 1) / m.zoom
 			label := []rune("[" + cl.Pattern)
+			if cl.Audio != "" {
+				label = []rune("[" + strings.TrimSuffix(filepath.Base(cl.Audio), filepath.Ext(cl.Audio)) + " ")
+			}
 			for c := max(a, 0); c < min(b, int64(tw)); c++ {
 				ch := " "
 				if k := c - a; k < int64(len(label)) {
 					ch = string(label[k])
+				} else if cl.Audio != "" {
+					ch = m.waveCell(cl, m.scroll+c*m.zoom)
 				}
 				raw[c], sty[c] = ch, clipStyle
 			}

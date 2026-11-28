@@ -12,6 +12,7 @@ var trackKinds = []struct{ kind, label, desc string }{
 	{"wave", "Wavetable", "2 morphing oscillators, unison, mod matrix"},
 	{"drums", "Drums", "drum machine with a step grid"},
 	{"sampler", "Sampler", "plays a WAV you load with :sample"},
+	{"audio", "Audio", "record your mic or instrument, or place WAVs"},
 }
 
 type trackPick struct{ i int }

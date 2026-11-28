@@ -28,6 +28,8 @@ type Track struct {
 	Solo   bool
 	// Inserts run on the track before volume and pan.
 	Inserts []fx.Effect
+	// Audio clips play alongside the instrument (audio tracks).
+	Audio []AudioClip
 
 	idx    int
 	skipOn int64 // note-ons before this frame are ignored (see MergeEvents)
@@ -357,6 +359,9 @@ func (e *Engine) renderTracks(off, cnt int, seqOn bool) {
 		}
 		if cur < off+cnt {
 			t.Inst.Render(t.bl[cur:off+cnt], t.br[cur:off+cnt])
+		}
+		if seqOn {
+			e.renderAudio(t, off, cnt)
 		}
 	}
 }

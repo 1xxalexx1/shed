@@ -89,6 +89,8 @@ func instMatches(in inst.Instrument, name string) bool {
 		return name == "kit"
 	case *inst.Sampler:
 		return name == "sampler"
+	case inst.None:
+		return name == "none"
 	}
 	return false
 }
@@ -101,6 +103,7 @@ type trackUpdate struct {
 	mute, solo bool
 	params     any          // runtime instrument params, see project.Track.RuntimeParams
 	sample     *inst.Sample // sampler tracks: the sample to play
+	audio      []engine.AudioClip
 	fx         fxSync
 }
 
@@ -164,11 +167,13 @@ func (m *Model) trackUpdate(i int) trackUpdate {
 	if t.Sampler != nil {
 		u.sample = m.proj.Samples[t.Sampler.File]
 	}
+	u.audio = m.proj.AudioClips(i)
 	return u
 }
 
 func (u *trackUpdate) apply(e *engine.Engine) {
 	e.SetEvents(u.tr, u.ev)
+	e.SetAudio(u.tr, u.audio)
 	u.tr.Gain, u.tr.Pan, u.tr.Mute, u.tr.Solo = u.gain, u.pan, u.mute, u.solo
 	u.fx.apply(&u.tr.Inserts)
 	if u.params != nil {

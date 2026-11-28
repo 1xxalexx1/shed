@@ -86,6 +86,7 @@ type Model struct {
 	cmdOn     bool
 	rec       recState
 	midi      midiState
+	recorder  RecorderFunc
 	counting  bool  // count-in running (from the engine)
 	countLeft int64 // count-in frames left
 	comp      completion
@@ -127,6 +128,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.playing = m.eng.Playing()
 		m.pos = m.eng.Position()
 		m.countLeft = m.eng.CountIn()
+		if m.rec.audio != nil {
+			m.rec.level = max(m.rec.audio.Level(), m.rec.level*0.8)
+		}
 		m.counting = m.countLeft > 0
 		if m.rec.on && (m.playing || m.counting) {
 			m.rec.running = true
@@ -204,6 +208,12 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	armed := m.quitArmed
 	m.quitArmed = false
 	if msg.String() == "q" {
+		if m.rec.on {
+			m.stopRecord()
+			m.quitArmed = true
+			m.status = "Stopped recording. Press q again to quit (unsaved), or ctrl+s to save."
+			return m, nil
+		}
 		if m.dirty && !armed {
 			m.quitArmed = true
 			m.status = "Unsaved changes. Press q again to quit, or ctrl+s to save."

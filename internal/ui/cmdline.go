@@ -64,13 +64,18 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 			m.save()
 		}
 	case "q":
+		if m.rec.on {
+			m.status = "Recording. Press R to stop it first, or :q! to keep the take in the autosave and quit."
+			return m, nil
+		}
 		if m.dirty {
 			m.status = "Unsaved changes. :w to save, or :q! to quit anyway."
 			return m, nil
 		}
 		return m.quit()
 	case "q!":
-		// Discarding on purpose still leaves a way back.
+		// Discarding on purpose still leaves a way back, take included.
+		m.stopRecord()
 		m.autosave()
 		return m.quit()
 	case "wq", "x":
@@ -173,6 +178,7 @@ func (m *Model) save() bool {
 }
 
 func (m Model) quit() (tea.Model, tea.Cmd) {
+	m.stopRecord() // never leave a half-written take
 	m.send(func(e *engine.Engine) { e.Stop() })
 	return m, tea.Quit
 }

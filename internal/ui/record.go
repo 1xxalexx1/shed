@@ -19,6 +19,28 @@ type recState struct {
 	held      map[int]heldNote // MIDI notes waiting for their note-off
 	took      int              // notes recorded this take
 	running   bool             // the engine has been seen counting or playing
+
+	// Audio takes.
+	audio     Recorder
+	take      string // project-relative file of the take
+	takeStart int64  // tick where the file's first frame sits
+	takeSkip  int64  // ticks of count-in at the start of the file
+	level     float32
+}
+
+// Recorder is a running audio capture (device.Recording).
+type Recorder interface {
+	Stop() (frames, dropped int64, err error)
+	Level() float32
+}
+
+// RecorderFunc starts capturing to path at rate Hz.
+type RecorderFunc func(path string, rate int) (Recorder, error)
+
+// WithRecorder enables audio recording on audio tracks.
+func (m Model) WithRecorder(f RecorderFunc) Model {
+	m.recorder = f
+	return m
 }
 
 type heldNote struct {
@@ -61,16 +83,22 @@ func (m *Model) toggleRecord() {
 	if m.focus == focusEditor && (m.edKind == edRoll || m.edKind == edDrums) {
 		ti = m.edTrack()
 	}
+	name := m.proj.Tracks[ti].Name
+	at := m.headTick() / m.bar() * m.bar()
+	if m.playing {
+		at = m.headTick()
+	}
+	if m.proj.Tracks[ti].Type == "audio" && !m.startTake(at) {
+		return
+	}
 	// The whole take is one undo step.
 	m.hist.push(m.proj.Clone())
 	m.rec.on, m.rec.track, m.rec.took, m.rec.running = true, ti, 0, m.playing
 	m.rec.held = map[int]heldNote{}
-	name := m.proj.Tracks[ti].Name
 	if m.playing {
 		m.status = "Recording into " + name + "."
 		return
 	}
-	at := m.headTick() / m.bar() * m.bar()
 	frame := m.timing.TickToFrame(at)
 	bars := m.rec.countBars
 	m.send(func(e *engine.Engine) {
@@ -90,6 +118,18 @@ func (m *Model) stopRecord() {
 		m.recordOff(p)
 	}
 	m.rec.on = false
+	if m.rec.audio != nil {
+		if msg := m.finishTake(); msg != "" {
+			m.status = msg
+			for i := range m.proj.Tracks {
+				m.trackChanged(i)
+			}
+			if m.rec.took == 0 && len(m.hist.undo) > 0 {
+				m.hist.undo = m.hist.undo[:len(m.hist.undo)-1]
+			}
+			return
+		}
+	}
 	if m.rec.took == 0 && len(m.hist.undo) > 0 {
 		m.hist.undo = m.hist.undo[:len(m.hist.undo)-1] // nothing recorded: no undo step
 		m.status = "Stopped recording. Nothing recorded."
@@ -228,6 +268,9 @@ func (m *Model) recLabel() string {
 		b = append(b, sRec.Render(fmt.Sprintf("COUNT %d", (left-1)%beats+1)))
 	} else if m.rec.on {
 		b = append(b, sRec.Render("● REC "+m.proj.Tracks[min(m.rec.track, len(m.proj.Tracks)-1)].Name))
+	}
+	if m.rec.audio != nil {
+		b = append(b, sMuted.Render("in ")+meter(m.rec.level, 6))
 	}
 	if m.rec.metro {
 		b = append(b, sHead.Render("♩"))

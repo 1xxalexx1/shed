@@ -64,3 +64,21 @@ func TestMIDIInputReads(t *testing.T) {
 	w.Close()
 	in.Close()
 }
+
+func TestRing(t *testing.T) {
+	r := newRing(8)
+	if n := r.push([]float32{1, 2, 3, 4, 5, 6}); n != 6 {
+		t.Fatal(n)
+	}
+	out := make([]float32, 4)
+	if n := r.pop(out); n != 4 || out[0] != 1 || out[3] != 4 {
+		t.Fatal(out)
+	}
+	if n := r.push([]float32{7, 8, 9, 10, 11, 12, 13}); n != 6 { // 2 left + 6 free
+		t.Fatalf("pushed %d", n)
+	}
+	got := make([]float32, 16)
+	if n := r.pop(got); n != 8 || got[0] != 5 || got[7] != 12 {
+		t.Fatalf("wrap: %v", got[:n])
+	}
+}

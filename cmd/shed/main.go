@@ -209,6 +209,9 @@ func cmdOpen(dir string) error {
 	}
 	defer out.Close()
 	m := ui.New(p, dir, eng, song)
+	m = m.WithRecorder(func(path string, rate int) (ui.Recorder, error) {
+		return device.StartRecording(path, device.Config{SampleRate: rate})
+	})
 	midiNote := ""
 	ins, merrs := device.OpenMIDIInputs()
 	if len(ins) > 0 {

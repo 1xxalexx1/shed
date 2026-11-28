@@ -62,6 +62,12 @@ the shell.
   into the selected track, quantized to 1/16 unless you say otherwise; with
   the loop on, every pass overdubs. `C` toggles the metronome. A whole take
   is one undo step.
+- **Audio tracks**: record your mic or interface with `R` (takes land in
+  `samples/` as 24-bit WAVs, with an input meter while recording), or drop a
+  WAV in with `:sample`. Audio clips show a waveform and can be moved,
+  trimmed, and split; a new take replaces what it overlaps. There's no
+  latency compensation or input monitoring yet, so takes can sit a few
+  milliseconds late.
 - **MIDI keyboards** (Linux): plugged-in controllers are picked up at start
   with no extra software (shed reads the kernel's raw MIDI ports). They play
   the selected track, step-enter into an open editor, and record with real
@@ -121,7 +127,7 @@ shed new NAME                      create NAME.shed/ on disk without opening it
 ```
 
 Inside the app: `:w [name]`, `:q`, `:wq`, `:bpm 96`, `:loop 1 5`,
-`:export [file.wav]`, `:export stems`, `:track add pluck|pad|fm|wave|drums|sampler [name]`,
+`:export [file.wav]`, `:export stems`, `:track add pluck|pad|fm|wave|drums|sampler|audio [name]`,
 `:track rm`, `:track rename NAME`, `:inst pluck|pad|fm|wave`, `:sample FILE.wav`,
 `:undo`, `:redo`, `:recover`, `:metro on|off`, `:countin BARS`,
 `:quantize off|1/4|1/8|1/16|1/32`.
@@ -134,7 +140,7 @@ A song is a directory:
 my-song.shed/
   project.toml       tempo, key, tracks, instruments, mixer, effects, clips
   patterns/*.toml    one file per pattern, one note per line
-  samples/           WAVs used by sampler tracks (copied in on import)
+  samples/           WAVs used by sampler and audio tracks, and recorded takes
   renders/           exports
 ```
 
@@ -160,7 +166,7 @@ Pre-alpha, but it makes music. Milestones from the [spec](docs/SPEC.md):
 - [x] M1 Beep: transport, synth track, piano roll, save/load, WAV export
 - [x] M2 Beat: drum kit and grid, multiple tracks, clip editing, loops
 - [x] M3 Band: mixer, effects, pad, fm, sampler, musical typing, undo/redo
-- [ ] M4 Booth: audio and MIDI recording, metronome, count-in (stems, metronome, count-in, note and MIDI recording are done; audio recording is next)
+- [x] M4 Booth: audio and MIDI recording, metronome, count-in, stems
 - [ ] M5 Polish: themes, config file, release binaries
 
 The engine renders offline with the same code as live playback, so exports

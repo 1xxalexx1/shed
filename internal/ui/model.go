@@ -1,0 +1,251 @@
+// Package ui is the Bubble Tea terminal interface.
+package ui
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+
+	"github.com/1xxalexx1/shed/internal/engine"
+	"github.com/1xxalexx1/shed/internal/project"
+	"github.com/1xxalexx1/shed/internal/seq"
+)
+
+const (
+	minW, minH = 100, 30
+	frameRate  = time.Second / 30
+	listW      = 22 // track list column width, excluding the divider
+)
+
+type tickMsg time.Time
+
+func tick() tea.Cmd {
+	return tea.Tick(frameRate, func(t time.Time) tea.Msg { return tickMsg(t) })
+}
+
+// Model is the top-level UI state.
+type Model struct {
+	proj *project.Project
+	dir  string
+	eng  *engine.Engine
+	song *engine.Song // the song the engine currently plays (UI-side handle)
+
+	w, h    int
+	sel     int // selected track
+	scroll  int64
+	zoom    int64 // ticks per timeline cell
+	meters  []float32
+	master  float32
+	status  string
+	dirty   bool
+	playing bool
+	pos     int64 // frames
+}
+
+// New builds the UI for a loaded project and a running engine playing song.
+func New(p *project.Project, dir string, eng *engine.Engine, song *engine.Song) Model {
+	return Model{
+		proj: p, dir: dir, eng: eng, song: song,
+		zoom:   seq.PPQ,
+		meters: make([]float32, len(p.Tracks)),
+		status: "Press space to play.",
+	}
+}
+
+// WithStatus sets the initial status-bar message.
+func (m Model) WithStatus(s string) Model { m.status = s; return m }
+
+func (m Model) Init() tea.Cmd { return tick() }
+
+func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.w, m.h = msg.Width, msg.Height
+	case tickMsg:
+		m.playing = m.eng.Playing()
+		m.pos = m.eng.Position()
+		for i, t := range m.song.Tracks {
+			if i < len(m.meters) {
+				m.meters[i] = max(t.TakePeak(), m.meters[i]*0.8)
+			}
+		}
+		m.master = max(m.eng.TakeMasterPeak(), m.master*0.8)
+		m.follow()
+		return m, tick()
+	case tea.KeyMsg:
+		return m.key(msg)
+	}
+	return m, nil
+}
+
+func (m *Model) send(c engine.Command) {
+	if !m.eng.Send(c) {
+		m.status = "Audio engine is busy. Try again."
+	}
+}
+
+func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch k.String() {
+	case "ctrl+c", "q":
+		m.send(func(e *engine.Engine) { e.Stop() })
+		return m, tea.Quit
+	case " ":
+		if m.playing {
+			m.send(func(e *engine.Engine) { e.Stop() })
+		} else {
+			m.send(func(e *engine.Engine) { e.Play() })
+		}
+		m.playing = !m.playing
+	case "home", "0":
+		m.send(func(e *engine.Engine) { e.Locate(0) })
+		m.scroll = 0
+	case "up", "k":
+		if m.sel > 0 {
+			m.sel--
+		}
+	case "down", "j":
+		if m.sel < len(m.proj.Tracks)-1 {
+			m.sel++
+		}
+	case "left", "h":
+		m.scroll = max(0, m.scroll-4*m.zoom)
+	case "right", "l":
+		m.scroll += 4 * m.zoom
+	case "-":
+		if m.zoom < seq.PPQ*4 {
+			m.zoom *= 2
+		}
+	case "=", "+":
+		if m.zoom > seq.PPQ/4 {
+			m.zoom /= 2
+		}
+	case "m":
+		m.toggleTrack(func(t *project.Track) *bool { return &t.Mute }, func(t *engine.Track) *bool { return &t.Mute })
+	case "s":
+		m.toggleTrack(func(t *project.Track) *bool { return &t.Solo }, func(t *engine.Track) *bool { return &t.Solo })
+	case "L":
+		m.proj.Loop.Enabled = !m.proj.Loop.Enabled
+		on := m.proj.Loop.Enabled
+		song := m.song
+		m.send(func(e *engine.Engine) { song.Loop = on })
+		m.dirty = true
+	case "ctrl+s":
+		if err := m.proj.Save(m.dir); err != nil {
+			m.status = "Couldn't save: " + err.Error()
+		} else {
+			m.dirty = false
+			m.status = "Saved " + m.dir + "."
+		}
+	}
+	return m, nil
+}
+
+func (m *Model) toggleTrack(pf func(*project.Track) *bool, ef func(*engine.Track) *bool) {
+	if m.sel >= len(m.proj.Tracks) || m.sel >= len(m.song.Tracks) {
+		return
+	}
+	b := pf(&m.proj.Tracks[m.sel])
+	*b = !*b
+	v, et := *b, m.song.Tracks[m.sel]
+	m.send(func(*engine.Engine) { *ef(et) = v })
+	m.dirty = true
+}
+
+// follow keeps the playhead on screen while playing.
+func (m *Model) follow() {
+	if !m.playing {
+		return
+	}
+	cells := int64(m.timelineW())
+	if cells <= 0 {
+		return
+	}
+	t := m.song.Timing.FrameToTick(m.pos)
+	if t < m.scroll || t >= m.scroll+cells*m.zoom {
+		bar := int64(seq.PPQ * m.proj.TimeSig[0])
+		m.scroll = t / bar * bar
+	}
+}
+
+func (m Model) timelineW() int { return m.w - listW - 3 }
+
+func (m Model) View() string {
+	if m.w == 0 {
+		return ""
+	}
+	if m.w < minW || m.h < minH {
+		msg := fmt.Sprintf("shed needs at least %dx%d. This window is %dx%d.\nMake the window bigger.", minW, minH, m.w, m.h)
+		return lipgloss.Place(m.w, m.h, lipgloss.Center, lipgloss.Center, sMuted.Render(msg))
+	}
+	top := m.topBar()
+	bottom := m.statusBar()
+	bodyH := m.h - lipgloss.Height(top) - lipgloss.Height(bottom) - 2 // borders
+	body := sFocused.Width(m.w - 2).Height(bodyH).Render(m.arrange(bodyH))
+	return lipgloss.JoinVertical(lipgloss.Left, top, body, bottom)
+}
+
+func (m Model) topBar() string {
+	name := m.proj.Name
+	if m.dirty {
+		name += "*"
+	}
+	left := sAccent.Render("▟▀▙ shed") + sMuted.Render(" ─ ") + sTitle.Render(name) +
+		sMuted.Render(" ─ ") + sText.Render(fmt.Sprintf("%g BPM %d/%d %s", m.proj.BPM, m.proj.TimeSig[0], m.proj.TimeSig[1], m.proj.Key))
+	tr := sMuted.Render("■")
+	if m.playing {
+		tr = sPlay.Render("▶")
+	}
+	pos := seq.TickToPos(m.song.Timing.FrameToTick(m.pos), m.proj.TimeSig[0])
+	loop := sMuted.Render("⟲")
+	if m.proj.Loop.Enabled {
+		loop = sHead.Render("⟲")
+	}
+	right := tr + " " + sHead.Render(pos.String()) + " " + loop + " " + meter(m.master, 8)
+	gap := m.w - lipgloss.Width(left) - lipgloss.Width(right) - 2
+	return " " + left + strings.Repeat(" ", max(1, gap)) + right + " "
+}
+
+func (m Model) statusBar() string {
+	keys := []string{"space", "play", "0", "start", "j/k", "track", "h/l", "scroll", "-/=", "zoom", "m/s", "mute/solo", "L", "loop", "^s", "save", "q", "quit"}
+	right := sText.Render(trunc(m.status, m.w/2)) + " "
+	room := m.w - lipgloss.Width(right) - 2
+	left := " "
+	for i := 0; i < len(keys); i += 2 {
+		item := sKey.Render(keys[i]) + " " + sMuted.Render(keys[i+1]) + "  "
+		if lipgloss.Width(left)+lipgloss.Width(item) > room {
+			break
+		}
+		left += item
+	}
+	gap := m.w - lipgloss.Width(left) - lipgloss.Width(right)
+	return left + strings.Repeat(" ", max(1, gap)) + right
+}
+
+// meter draws a peak meter of width cells using block glyphs.
+func meter(peak float32, width int) string {
+	// map -48..0 dBFS onto the width
+	lvl := 0.0
+	if peak > 0 {
+		db := 20 * log10(float64(peak))
+		lvl = (db + 48) / 48
+	}
+	n := int(lvl*float64(width) + 0.5)
+	n = min(max(n, 0), width)
+	var b strings.Builder
+	for i := 0; i < width; i++ {
+		switch {
+		case i >= n:
+			b.WriteString(sMuted.Render("·"))
+		case float64(i) >= float64(width)*0.9:
+			b.WriteString(sRec.Render("▮"))
+		case float64(i) >= float64(width)*0.7:
+			b.WriteString(sHead.Render("▮"))
+		default:
+			b.WriteString(sPlay.Render("▮"))
+		}
+	}
+	return b.String()
+}

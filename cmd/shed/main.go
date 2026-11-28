@@ -9,8 +9,12 @@ import (
 	"path/filepath"
 	"strings"
 
+	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/1xxalexx1/shed/internal/device"
 	"github.com/1xxalexx1/shed/internal/engine"
 	"github.com/1xxalexx1/shed/internal/project"
+	"github.com/1xxalexx1/shed/internal/ui"
 	"github.com/1xxalexx1/shed/internal/wav"
 )
 
@@ -21,7 +25,7 @@ const usage = `shed - a band in your terminal
 Usage:
   shed new NAME                      create NAME.shed/ with a starter song
   shed render PROJECT -o OUT.wav     render to WAV without a terminal UI
-  shed PROJECT                       open a project (UI not built yet)
+  shed PROJECT                       open a project in the terminal UI
   shed version
 
 Render flags:
@@ -162,8 +166,30 @@ func cmdRender(args []string) error {
 }
 
 func cmdOpen(dir string) error {
-	if _, err := project.Load(dir); err != nil {
+	p, err := project.Load(dir)
+	if err != nil {
 		return fmt.Errorf("couldn't open %s: %w", dir, err)
 	}
-	return errors.New("the terminal UI isn't built yet. Use 'shed render' for now")
+	const rate = 48000
+	song, err := p.BuildSong(rate)
+	if err != nil {
+		return err
+	}
+	eng := engine.New(rate, song)
+	out, err := device.OpenOutput(eng, device.Config{SampleRate: rate})
+	note := ""
+	if err != nil {
+		note = err.Error() + " Running silent."
+		out, err = device.OpenOutput(eng, device.Config{SampleRate: rate, Null: true})
+		if err != nil {
+			return err
+		}
+	}
+	defer out.Close()
+	m := ui.New(p, dir, eng, song)
+	if note != "" {
+		m = m.WithStatus(note)
+	}
+	_, err = tea.NewProgram(m, tea.WithAltScreen()).Run()
+	return err
 }

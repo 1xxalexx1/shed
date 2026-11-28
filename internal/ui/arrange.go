@@ -1,0 +1,112 @@
+package ui
+
+import (
+	"fmt"
+	"math"
+	"strings"
+
+	"github.com/charmbracelet/lipgloss"
+
+	"github.com/1xxalexx1/shed/internal/seq"
+)
+
+func log10(x float64) float64 { return math.Log10(x) }
+
+// arrange renders the arrange view body (inside the border) with h rows.
+func (m Model) arrange(h int) string {
+	tw := m.timelineW()
+	bar := int64(seq.PPQ * m.proj.TimeSig[0])
+	head := m.song.Timing.FrameToTick(m.pos)
+	headCell := -1
+	if head >= m.scroll {
+		headCell = int((head - m.scroll) / m.zoom)
+	}
+
+	var rows []string
+	// Ruler
+	var ruler strings.Builder
+	for c := 0; c < tw; {
+		t := m.scroll + int64(c)*m.zoom
+		if t%bar == 0 {
+			label := fmt.Sprintf("%d", t/bar+1)
+			ruler.WriteString(label)
+			c += len(label)
+			continue
+		}
+		if t%seq.PPQ == 0 {
+			ruler.WriteString("·")
+		} else {
+			ruler.WriteString(" ")
+		}
+		c++
+	}
+	rows = append(rows, sTitle.Render(pad("TRACKS", listW))+sMuted.Render("│")+sMuted.Render(trunc(ruler.String(), tw)))
+
+	for i, t := range m.proj.Tracks {
+		tc := trackColors[i%len(trackColors)]
+		name := fmt.Sprintf("%d %-9s", i+1, trunc(t.Name, 9))
+		ms := sMuted.Render("M")
+		if t.Mute {
+			ms = sHead.Render("M")
+		}
+		ss := sMuted.Render("S")
+		if t.Solo {
+			ss = sPlay.Render("S")
+		}
+		var mtr float32
+		if i < len(m.meters) {
+			mtr = m.meters[i]
+		}
+		label := lipgloss.NewStyle().Foreground(tc).Render(name)
+		if i == m.sel {
+			label = sSel.Render(name)
+		}
+		left := label + " " + ms + " " + ss + " " + meter(mtr, 6)
+
+		cells := make([]string, tw)
+		for c := range cells {
+			ct := m.scroll + int64(c)*m.zoom
+			if ct%bar == 0 {
+				cells[c] = sMuted.Render("┊")
+			} else {
+				cells[c] = " "
+			}
+		}
+		clipStyle := lipgloss.NewStyle().Background(tc).Foreground(cPlank)
+		for _, cl := range t.Clips {
+			a := (cl.Start - m.scroll) / m.zoom
+			b := (cl.Start + cl.Length - m.scroll + m.zoom - 1) / m.zoom
+			label := []rune("[" + cl.Pattern)
+			for c := max(a, 0); c < min(b, int64(tw)); c++ {
+				ch := " "
+				if k := c - a; k < int64(len(label)) {
+					ch = string(label[k])
+				}
+				cells[c] = clipStyle.Render(ch)
+			}
+		}
+		if headCell >= 0 && headCell < tw {
+			cells[headCell] = sHead.Render("│")
+		}
+		rows = append(rows, left+sMuted.Render("│")+strings.Join(cells, ""))
+	}
+	for len(rows) < h {
+		rows = append(rows, strings.Repeat(" ", listW)+sMuted.Render("│"))
+	}
+	return strings.Join(rows[:h], "\n")
+}
+
+func pad(s string, w int) string {
+	if n := lipgloss.Width(s); n < w {
+		return s + strings.Repeat(" ", w-n)
+	}
+	return s
+}
+
+func trunc(s string, w int) string {
+	r := []rune(s)
+	if len(r) > w {
+		return string(r[:w])
+	}
+	return s
+}

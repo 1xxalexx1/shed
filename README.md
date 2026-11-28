@@ -8,43 +8,140 @@
 
 **A band in your terminal.**
 
-`shed` is a small, keyboard-driven DAW for the terminal, written in Go.
-Tracks, built-in synths, a drum grid, a piano roll, a mixer, and WAV export —
-GarageBand's sketch-a-song-fast loop, without leaving the shell.
+`shed` is a small, keyboard-driven DAW that runs in your terminal, written in Go.
+Tracks, built-in synths, a drum machine, a piano roll, a mixer with effects, and
+WAV export: GarageBand's sketch-a-song-in-an-afternoon loop, without leaving
+the shell.
 
-Status: pre-alpha, milestone M2 ("Beat"). Synth and drum tracks, clip editing,
-a piano roll, a drum grid, save/load, and WAV export work. Mixer and effects
-are next.
-
-```sh
-go build -o shed ./cmd/shed
-./shed                # opens the app with a starter song; :w to save it
-./shed my-song        # opens my-song.shed, or starts it if it doesn't exist
+```
+ ▟▀▙ shed ─ demo ─ 100 BPM 4/4 A min                                             ■ 001.3.480 ⟲ ········
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│TRACKS                │1···2···3···4···5···6···7···8···9···10··11··12··13··14··15··16··17··18··19··20·│
+│1 Drums     M S ······│[beat1                          ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊  │
+│2 Bass      M S ······│[bass1                          ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊  │
+│3 Keys      M S ······│[chords1                        ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊   ┊  │
+│                      │                                                                               │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│EDITOR: Drum grid — Drums / beat1  16 steps  swing 25%  Kick step 1  vel 120                          │
+│             1  2  3  4   5  6  7  8   9  10 11 12  13 14 15 16                                       │
+│Kick       M ██ ·· ·· ··  ·· ·· ·· ··  ██ ·· ██ ··  ·· ·· ·· ··                                       │
+│Snare      M ·· ·· ·· ··  ██ ·· ·· ··  ·· ·· ▁▁ ··  ██ ·· ·· ··                                       │
+│Clap       M ·· ·· ·· ··  ·· ·· ·· ··  ·· ·· ▁▁ ··  ·· ·· ·· ··                                       │
+│Hat        M ▓▓ ·· ▒▒ ··  ▓▓ ·· ▒▒ ··  ▓▓ ·· ▒▒ ··  ▓▓ ·· ·· ··                                       │
+│Open hat   M ·· ·· ·· ··  ·· ·· ·· ··  ·· ·· ▁▁ ··  ·· ·· ▓▓ ··                                       │
+│Tom low    M ·· ·· ·· ··  ·· ·· ·· ··  ·· ·· ▁▁ ··  ·· ·· ·· ··                                       │
 ```
 
-Everything happens inside the app. For scripts and SSH there's also a
-headless export: `./shed render my-song.shed -o out.wav`.
+## What's in the shed
 
-Building needs Go 1.24+ and a C compiler (audio goes through miniaudio via
-cgo). No audio dev headers are needed: miniaudio loads PipeWire, PulseAudio,
-or ALSA at runtime. Build on the machine you'll run it on; cgo makes
-cross-compiling awkward.
+- **Arrange view**: tracks, clips, loop region, playhead, meters. Clips share
+  patterns (edit one, every copy changes) until you make one unique.
+- **Piano roll** with velocity shading, and a **drum grid** step sequencer
+  with per-step velocity, swing, and 8 to 64 steps.
+- **Instruments**: `pluck` (two-oscillator subtractive), `pad` (unison +
+  chorus), `fm` (two-operator), a synthesized drum `kit`, and a `sampler`
+  that plays your WAVs. Each has presets and an editable parameter panel.
+- **Mixer**: volume, pan, mute/solo, and four effect slots per track plus
+  master. Effects: EQ, compressor, drive, filter with LFO, tempo-synced
+  delay, reverb.
+- **Musical typing**: press `K` and the home row is a keyboard. Step-enter
+  notes into the piano roll or drum grid, or play along while it loops.
+- **Undo/redo** (200 steps), **autosave** with recovery, vim-style `:`
+  commands, and `?` help for whatever pane you're in.
+- **Export** the mix or per-track stems to WAV, from the app or headless
+  (`shed render`), which works fine over SSH.
+- **Project files are plain TOML**, one note per line, so songs diff nicely
+  in git.
 
-### Keys
+## Install
 
-| Where       | Keys |
-|-------------|------|
-| Anywhere    | `space` play/stop · `0` back to start · `g` play from cursor · `o` loop on/off · `tab` switch pane · `ctrl+s` save · `:` command · `q` quit |
-| Tracks      | `j`/`k` track · `h`/`l` cursor · `H`/`L` by bar · `-`/`=` zoom · `m`/`s` mute/solo · `enter` edit clip |
-| Clips       | `n` new · `d` duplicate · `x` delete · `t` split · `,`/`.` shorter/longer · `<`/`>` move · `u` make unique · `[`/`]` loop start/end |
-| Piano roll  | `hjkl` cursor · `enter` add/remove note · `x` delete · `,`/`.` shorter/longer · `[`/`]` velocity · `HJKL` move note · `-`/`=` grid · `esc` back |
-| Drum grid   | `hjkl` cursor · `enter` toggle step · `[`/`]` velocity · `{`/`}` swing · `,`/`.` fewer/more steps · `M` mute row · `esc` back |
+You need Go 1.24+ and a C compiler (audio goes through
+[miniaudio](https://miniaud.io) via cgo). No audio dev packages are needed:
+miniaudio finds PipeWire, PulseAudio, ALSA, or CoreAudio at runtime.
 
-Commands: `:w`, `:q`, `:q!`, `:wq`, `:bpm 96`, `:loop 1 5`, `:export out.wav`,
-`:track add synth|drums [name]`, `:track rm`, `:track rename NAME`.
+```sh
+git clone https://github.com/1xxalexx1/shed
+cd shed
+go build -o shed ./cmd/shed
+./shed
+```
 
-Clips that share a pattern stay linked: edit one and every copy changes. Press
-`u` on a clip to give it its own pattern.
+Linux is the main platform, macOS should work, Windows is best-effort. Use a
+terminal at least 100×30.
+
+## Two-minute tour
+
+```text
+./shed                     opens with a starter song: drums, bass, keys
+space                      play
+e                          edit the drum clip under the cursor
+hjkl, enter                move around, toggle steps
+tab                        back to the tracks
+j, enter                   select Bass, open its piano roll
+K  then  a s d f           musical typing: step-enter C D E F
+esc, M                     stop typing, open the mixer
+enter on an fx slot        add a reverb, tweak it with h/l
+:w my-song                 save as my-song.shed/
+:export                    render to my-song.shed/renders/my-song.wav
+```
+
+Press `?` anywhere for the keys of the pane you're in.
+
+## Command line
+
+```text
+shed                               open the app (untitled.shed)
+shed NAME                          open NAME.shed, or start it as a new song
+shed render PROJECT -o OUT.wav     render without the app (-bits 16|24|32f, -rate, -loop, -stems)
+shed new NAME                      create NAME.shed/ on disk without opening it
+```
+
+Inside the app: `:w [name]`, `:q`, `:wq`, `:bpm 96`, `:loop 1 5`,
+`:export [file.wav]`, `:export stems`, `:track add pluck|pad|fm|drums|sampler [name]`,
+`:track rm`, `:track rename NAME`, `:inst pluck|pad|fm`, `:sample FILE.wav`,
+`:undo`, `:redo`, `:recover`.
+
+## Project format
+
+A song is a directory:
+
+```text
+my-song.shed/
+  project.toml       tempo, key, tracks, instruments, mixer, effects, clips
+  patterns/*.toml    one file per pattern, one note per line
+  samples/           WAVs used by sampler tracks (copied in on import)
+  renders/           exports
+```
+
+```toml
+# patterns/bass1.toml
+format_version = 1
+name = "bass1"
+length = 15360
+
+notes = [
+  { tick = 0, len = 480, pitch = "A2", vel = 118 },
+  { tick = 720, len = 480, pitch = "A2", vel = 100 },
+]
+```
+
+Time is in ticks at 960 per quarter note.
+
+## Status
+
+Pre-alpha, but it makes music. Milestones from the [spec](docs/SPEC.md):
+
+- [x] M0 Spike: audio out, TUI, playhead
+- [x] M1 Beep: transport, synth track, piano roll, save/load, WAV export
+- [x] M2 Beat: drum kit and grid, multiple tracks, clip editing, loops
+- [x] M3 Band: mixer, effects, pad, fm, sampler, musical typing, undo/redo
+- [ ] M4 Booth: audio and MIDI recording, metronome, count-in (stems are done)
+- [ ] M5 Polish: themes, config file, release binaries
+
+The engine renders offline with the same code as live playback, so exports
+match what you hear sample for sample. The audio thread never allocates or
+locks; the UI talks to it through a lock-free queue.
 
 - [Specification](docs/SPEC.md)
 - [Branding](docs/BRANDING.md)

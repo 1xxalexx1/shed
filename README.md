@@ -37,6 +37,8 @@ the shell.
 
 - **Arrange view**: tracks, clips, loop region, playhead, meters. Clips share
   patterns (edit one, every copy changes) until you make one unique.
+  `J`/`K` reorder tracks, `H`/`L` slide a whole track in time, and
+  `alt+h/j/k/l` move a clip in time or onto the track above or below.
 - **Piano roll** with velocity shading, and a **drum grid** step sequencer
   with per-step velocity, swing, and 8 to 64 steps.
 - **Instruments**: `pluck` (two-oscillator subtractive), `pad` (unison +
@@ -54,10 +56,11 @@ the shell.
 - **Mixer**: volume, pan, mute/solo, and four effect slots per track plus
   master. Effects: EQ, compressor, drive, filter with LFO, tempo-synced
   delay, reverb.
-- **Musical typing**: press `K` and the home row is a keyboard. Step-enter
+- **Musical typing**: press `i` and the home row is a keyboard. Step-enter
   notes into the piano roll or drum grid, or play along while it loops.
 - **Undo/redo** (200 steps), **autosave** with recovery, vim-style `:`
-  commands, and `?` help for whatever pane you're in.
+  commands with tab completion (including file paths), and `?` help for
+  whatever pane you're in.
 - **Export** the mix or per-track stems to WAV, from the app or headless
   (`shed render`), which works fine over SSH.
 - **Project files are plain TOML**, one note per line, so songs diff nicely
@@ -90,7 +93,7 @@ tab                        back to the tracks
 N                          add a track (synth, pad, FM, wavetable, drums, sampler)
 n                          new clip on the selected track
 j, enter                   select Bass, open its piano roll
-space, K, a s d f          stop, then musical typing: step-enter C D E F
+space, i, a s d f          stop, then musical typing: step-enter C D E F
                            (while playing, typed notes land at the playhead)
 esc, tab, M                stop typing, back to tracks, open the mixer
 enter on an fx slot        add a reverb, tweak it with h/l

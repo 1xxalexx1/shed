@@ -41,7 +41,7 @@ func TestSamplerTrackFlow(t *testing.T) {
 		t.Fatal("live sampler has no sample")
 	}
 	// Audition through musical typing.
-	m = press(m, "K", "a")
+	m = press(m, "i", "a")
 	drain(m)
 	drain(m)
 	if m.song.Tracks[ti].TakePeak() == 0 {

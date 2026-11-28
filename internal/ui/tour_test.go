@@ -29,7 +29,7 @@ func TestReadmeTour(t *testing.T) {
 	m = press(m, " ")    // stop, so typing step-enters at the cursor
 	m.roll.cur = 3 * 960 // an empty spot in the bass pattern
 	before := len(m.proj.Patterns["bass1"].Notes)
-	m = press(m, "K", "a", "s", "d", "f")
+	m = press(m, "i", "a", "s", "d", "f")
 	if got := len(m.proj.Patterns["bass1"].Notes) - before; got != 4 {
 		t.Fatalf("typing added %d notes, want 4", got)
 	}

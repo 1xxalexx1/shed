@@ -3,12 +3,14 @@ package ui
 
 import (
 	"fmt"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/1xxalexx1/shed/internal/engine"
 	"github.com/1xxalexx1/shed/internal/project"
@@ -82,6 +84,7 @@ type Model struct {
 	timing  seq.Timing // UI copy; the engine's copy is changed by command
 
 	cmdOn     bool
+	comp      completion
 	cmdBuf    string
 	quitArmed bool
 	exporting bool
@@ -263,7 +266,7 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, cmd
 		}
 	}
-	if ks == "K" {
+	if ks == "i" {
 		m.typing = true
 		m.status = "Musical typing on: a-; play, z/x octave, c/v velocity, esc stops."
 		return m, nil
@@ -463,9 +466,9 @@ func (m Model) topBar() string {
 }
 
 func (m Model) statusBar() string {
-	keys := []string{"space", "play", "enter", "edit", "N", "new track", "n", "new clip", "d", "dup", "x", "del", "t", "split", ",/.", "size", "</>", "move", "[/]", "loop", "o", "loop on", "m/s", "mute/solo", ":", "cmd", "q", "quit"}
+	keys := []string{"space", "play", "enter", "edit", "N", "new track", "n", "new clip", "J/K", "move track", "alt+hjkl", "move clip", "i", "typing", "d", "dup", "x", "del", "t", "split", ",/.", "size", "[/]", "loop", "o", "loop on", "m/s", "mute/solo", ":", "cmd", "q", "quit"}
 	if m.focus == focusEditor && m.edKind == edInst {
-		keys = []string{"j/k", "param", "h/l", "adjust", "H/L", "x10", "p", "presets", "a", "audition", "K", "typing", "tab", "tracks", "^z", "undo"}
+		keys = []string{"j/k", "param", "h/l", "adjust", "H/L", "x10", "p", "presets", "a", "audition", "i", "typing", "tab", "tracks", "^z", "undo"}
 	} else if m.focus == focusEditor && m.edKind == edMixer {
 		keys = []string{"h/l", "strip", "j/k", "row", "[/]", "adjust", "{/}", "more", "enter", "fx", "x", "remove fx", "m/s", "mute/solo", "tab", "tracks"}
 	} else if m.focus == focusEditor && m.edKind == edDrums {
@@ -475,6 +478,20 @@ func (m Model) statusBar() string {
 	}
 	if m.cmdOn {
 		line := " " + sKey.Render(":") + sText.Render(m.cmdBuf) + sAccent.Render("▏")
+		if c := m.comp.cands; len(c) > 1 {
+			var opts []string
+			for i, s := range c {
+				s = filepath.Base(strings.TrimSuffix(s, "/")) + map[bool]string{true: "/", false: ""}[strings.HasSuffix(s, "/")]
+				if i == m.comp.i {
+					s = sSel.Render(s)
+				} else {
+					s = sMuted.Render(s)
+				}
+				opts = append(opts, s)
+			}
+			line += "   " + strings.Join(opts, " ")
+			line = ansi.Truncate(line, m.w, "…")
+		}
 		return line + strings.Repeat(" ", max(0, m.w-lipgloss.Width(line)))
 	}
 	keys = append([]string{"?", "help"}, keys...)

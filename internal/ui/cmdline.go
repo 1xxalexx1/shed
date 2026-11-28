@@ -24,6 +24,11 @@ type exportDoneMsg struct {
 
 // cmdKey handles a key while the : prompt is open.
 func (m Model) cmdKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if k.Type == tea.KeyTab {
+		m.tabComplete()
+		return m, nil
+	}
+	m.comp = completion{} // any other key ends a completion cycle
 	switch k.Type {
 	case tea.KeyEsc, tea.KeyCtrlC:
 		m.cmdOn, m.cmdBuf = false, ""

@@ -34,7 +34,7 @@ type noteOffMsg struct {
 // through to normal handling (transport, :, tab, ...).
 func (m *Model) typingKey(k string) (tea.Cmd, bool) {
 	switch k {
-	case "esc", "K":
+	case "esc", "i":
 		m.typing = false
 		m.status = "Musical typing off."
 		return nil, true

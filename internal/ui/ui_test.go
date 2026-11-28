@@ -76,6 +76,9 @@ func press(m Model, keys ...string) Model {
 			msg = tea.KeyMsg{Type: tea.KeyEsc}
 		default:
 			msg = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}
+			if r, ok := strings.CutPrefix(k, "alt+"); ok {
+				msg = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(r), Alt: true}
+			}
 		}
 		nm, _ := m.Update(msg)
 		m = nm.(Model)

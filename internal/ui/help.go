@@ -15,15 +15,17 @@ type helpSection struct {
 var helpGlobal = helpSection{"Anywhere", [][2]string{
 	{"space", "play / stop"}, {"0", "back to start"}, {"g", "play from cursor"},
 	{"o", "loop on/off"}, {"tab", "switch pane"}, {"esc", "back / close"},
-	{"K", "musical typing"}, {"ctrl+z / ctrl+y", "undo / redo"},
+	{"i", "musical typing (esc stops)"}, {"ctrl+z / ctrl+y", "undo / redo"},
 	{"ctrl+s", "save"}, {":", "command line"}, {"?", "this help"}, {"q", "quit"},
 }}
 
 var helpArrange = helpSection{"Tracks", [][2]string{
-	{"j / k", "select track"}, {"h / l", "move cursor"}, {"H / L", "by bar"},
+	{"j / k", "select track"}, {"h / l", "move cursor"}, {"b / w", "back / forward a bar"},
+	{"J / K", "move track down / up"}, {"H / L", "move whole track in time"},
+	{"alt+h / alt+l", "move clip in time"}, {"alt+j / alt+k", "move clip to track below / above"},
 	{"- / =", "zoom"}, {"m / s", "mute / solo"}, {"enter or e", "edit clip"},
 	{"N", "new track"}, {"n", "new clip"}, {"d", "duplicate clip"}, {"x", "delete clip"},
-	{"t", "split clip"}, {", / .", "shorter / longer"}, {"< / >", "move clip"},
+	{"t", "split clip"}, {", / .", "shorter / longer"}, {"< / >", "move clip (no alt)"},
 	{"u", "make clip unique"}, {"[ / ]", "loop start / end"},
 	{"M", "mixer"}, {"I", "instrument"},
 }}

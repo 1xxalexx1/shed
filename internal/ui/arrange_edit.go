@@ -67,10 +67,48 @@ func (m *Model) arrangeKey(k string) bool {
 		m.acur = max(0, m.acur-m.zoom)
 	case "right", "l":
 		m.acur += m.zoom
-	case "H":
+	case "b":
 		m.acur = max(0, (m.acur-1)/m.bar()*m.bar())
-	case "L":
+	case "w":
 		m.acur = (m.acur/m.bar() + 1) * m.bar()
+	case "J", "shift+down":
+		m.moveTrack(1)
+		return true
+	case "K", "shift+up":
+		m.moveTrack(-1)
+		return true
+	case "H", "L", "shift+left", "shift+right":
+		// Shift every clip on the track in time.
+		d := m.zoom
+		if k == "H" || k == "shift+left" {
+			d = -d
+		}
+		if len(t.Clips) == 0 {
+			m.status = "Track has no clips to move."
+			return true
+		}
+		for _, c := range t.Clips {
+			if c.Start+d < 0 {
+				m.status = "Track is already at the start."
+				return true
+			}
+		}
+		for i := range t.Clips {
+			t.Clips[i].Start += d
+		}
+		m.acur = max(0, m.acur+d)
+		changed = true
+	case "alt+j", "alt+k", "alt+down", "alt+up":
+		if ci < 0 {
+			m.status = "No clip under the cursor."
+			return true
+		}
+		d := 1
+		if k == "alt+k" || k == "alt+up" {
+			d = -1
+		}
+		m.moveClipTrack(ti, ci, d)
+		return true
 	case "enter":
 		m.openEditor()
 		return true
@@ -154,13 +192,13 @@ func (m *Model) arrangeKey(k string) bool {
 			m.acur = c.Start + c.Length - m.zoom
 		}
 		changed = true
-	case "<", ">":
+	case "<", ">", "alt+h", "alt+l", "alt+left", "alt+right":
 		if ci < 0 {
 			return true
 		}
 		c := &t.Clips[ci]
 		d := m.zoom
-		if k == "<" {
+		if k == "<" || k == "alt+h" || k == "alt+left" {
 			d = -d
 		}
 		if !m.fits(ti, c.Start+d, c.Length, ci) {
@@ -210,6 +248,83 @@ func (m *Model) arrangeKey(k string) bool {
 		m.trackChanged(ti)
 	}
 	return true
+}
+
+// moveTrack moves the selected track d places (up is -1). The engine track
+// moves with it, so its instrument and effect tails carry on.
+func (m *Model) moveTrack(d int) {
+	i, j := m.sel, m.sel+d
+	if j < 0 || j >= len(m.proj.Tracks) {
+		m.status = "Track is already at the edge."
+		return
+	}
+	ts := m.proj.Tracks
+	ts[i], ts[j] = ts[j], ts[i]
+	tracks := append([]*engine.Track(nil), m.song.Tracks...)
+	tracks[i], tracks[j] = tracks[j], tracks[i]
+	if i < len(m.meters) && j < len(m.meters) {
+		m.meters[i], m.meters[j] = m.meters[j], m.meters[i]
+	}
+	m.rebuildSong(tracks)
+	swap := func(x *int) {
+		switch *x {
+		case i:
+			*x = j
+		case j:
+			*x = i
+		}
+	}
+	swap(&m.roll.track)
+	swap(&m.drum.track)
+	swap(&m.ip.track)
+	if m.mix.strip < len(ts) {
+		swap(&m.mix.strip)
+	}
+	m.sel = j
+	m.status = fmt.Sprintf("Moved %s to position %d.", ts[j].Name, j+1)
+}
+
+// melodic reports whether a track plays pitched notes (anything but drums).
+func melodic(t *project.Track) bool { return t.Type != "drums" }
+
+// moveClipTrack moves clip ci of track ti to the nearest track in direction
+// d that plays the same kind of notes, keeping its position in time.
+func (m *Model) moveClipTrack(ti, ci, d int) {
+	src := &m.proj.Tracks[ti]
+	j := ti + d
+	for j >= 0 && j < len(m.proj.Tracks) && melodic(&m.proj.Tracks[j]) != melodic(src) {
+		j += d
+	}
+	if j < 0 || j >= len(m.proj.Tracks) {
+		kind, dir := "melodic", "below"
+		if !melodic(src) {
+			kind = "drum"
+		}
+		if d < 0 {
+			dir = "above"
+		}
+		m.status = fmt.Sprintf("No %s track %s to move the clip to.", kind, dir)
+		return
+	}
+	c := src.Clips[ci]
+	if !m.fits(j, c.Start, c.Length, -1) {
+		m.status = fmt.Sprintf("%s already has a clip there.", m.proj.Tracks[j].Name)
+		return
+	}
+	src.Clips = append(src.Clips[:ci], src.Clips[ci+1:]...)
+	m.proj.Tracks[j].Clips = append(m.proj.Tracks[j].Clips, c)
+	// An open editor on this clip's pattern follows it.
+	if m.roll.track == ti && m.roll.pattern == c.Pattern {
+		m.roll.track = j
+	}
+	if m.drum.track == ti && m.drum.pattern == c.Pattern {
+		m.drum.track = j
+	}
+	m.sel = j
+	m.dirty = true
+	m.trackChanged(ti)
+	m.trackChanged(j)
+	m.status = fmt.Sprintf("Moved clip to %s.", m.proj.Tracks[j].Name)
 }
 
 // rebuildSong hands the engine a new track list after tracks are added or

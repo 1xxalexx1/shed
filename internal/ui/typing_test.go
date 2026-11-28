@@ -15,7 +15,7 @@ func TestTypingStepInputPianoRoll(t *testing.T) {
 	m.roll.grid = seq.PPQ / 2
 	p := m.proj.Patterns["bass1"]
 	before := len(p.Notes)
-	m = press(m, "K", "x", "a", "e", "g") // octave 5: C5 D#5 G5
+	m = press(m, "i", "x", "a", "e", "g") // octave 5: C5 D#5 G5
 	if !m.typing || m.octave != 5 {
 		t.Fatalf("typing %v octave %d", m.typing, m.octave)
 	}
@@ -44,7 +44,7 @@ func TestTypingStepInputPianoRoll(t *testing.T) {
 }
 
 func TestTypingAuditionSendsNoteOnAndOff(t *testing.T) {
-	m := press(testModel(t, 140, 40), "j", "K") // arrange, bass selected
+	m := press(testModel(t, 140, 40), "j", "i") // arrange, bass selected
 	nm, cmd := m.Update(keyRune('a'))
 	m = nm.(Model)
 	if cmd == nil {
@@ -68,7 +68,7 @@ func TestTypingAuditionSendsNoteOnAndOff(t *testing.T) {
 }
 
 func TestTypingDrums(t *testing.T) {
-	m := press(testModel(t, 140, 40), "e", "K") // drum grid
+	m := press(testModel(t, 140, 40), "e", "i") // drum grid
 	p := m.proj.Patterns["beat1"]
 	m.drum.step = 1
 	m = press(m, "d") // clap on step 2

@@ -24,9 +24,10 @@ var version = "0.0.0-dev"
 const usage = `shed - a band in your terminal
 
 Usage:
-  shed new NAME                      create NAME.shed/ with a starter song
-  shed render PROJECT -o OUT.wav     render to WAV without a terminal UI
-  shed PROJECT                       open a project in the terminal UI
+  shed                               open the app (untitled.shed)
+  shed NAME                          open NAME.shed, or start it as a new song
+  shed render PROJECT -o OUT.wav     render to WAV without the app
+  shed new NAME                      create NAME.shed/ on disk without opening it
   shed version
 
 Render flags:
@@ -46,8 +47,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) == 0 {
-		fmt.Print(usage)
-		return nil
+		return cmdOpen("untitled.shed")
 	}
 	switch args[0] {
 	case "-h", "--help", "help":
@@ -151,9 +151,23 @@ func cmdRender(args []string) error {
 }
 
 func cmdOpen(dir string) error {
-	p, err := project.Load(dir)
-	if err != nil {
-		return fmt.Errorf("couldn't open %s: %w", dir, err)
+	isNew := false
+	if _, err := os.Stat(dir); os.IsNotExist(err) && !strings.HasSuffix(dir, ".shed") {
+		if _, err := os.Stat(dir + ".shed"); err == nil {
+			dir += ".shed"
+		}
+	}
+	var p *project.Project
+	if _, err := os.Stat(dir); os.IsNotExist(err) {
+		// Like vim: a name that doesn't exist yet is a new song, written on :w.
+		dir = projectDir(dir)
+		p = project.NewStarter(strings.TrimSuffix(filepath.Base(dir), ".shed"))
+		isNew = true
+	} else {
+		var err error
+		if p, err = project.Load(dir); err != nil {
+			return fmt.Errorf("couldn't open %s: %w", dir, err)
+		}
 	}
 	const rate = 48000
 	song, err := p.BuildSong(rate)
@@ -172,6 +186,12 @@ func cmdOpen(dir string) error {
 	}
 	defer out.Close()
 	m := ui.New(p, dir, eng, song)
+	if isNew {
+		m = m.Unsaved()
+		if note == "" {
+			note = "New song. Press space to play, :w to save as " + dir + "."
+		}
+	}
 	if note != "" {
 		m = m.WithStatus(note)
 	}

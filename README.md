@@ -17,11 +17,13 @@ a piano roll, a drum grid, save/load, and WAV export work. Mixer and effects
 are next.
 
 ```sh
-go build ./cmd/shed
-./shed new demo                  # starter song: drums, bass, keys
-./shed demo.shed                 # open it
-./shed render demo.shed -o demo.wav   # headless export
+go build -o shed ./cmd/shed
+./shed                # opens the app with a starter song; :w to save it
+./shed my-song        # opens my-song.shed, or starts it if it doesn't exist
 ```
+
+Everything happens inside the app. For scripts and SSH there's also a
+headless export: `./shed render my-song.shed -o out.wav`.
 
 Building needs Go 1.24+ and a C compiler (audio goes through miniaudio via
 cgo). No audio dev headers are needed: miniaudio loads PipeWire, PulseAudio,

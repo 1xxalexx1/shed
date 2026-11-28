@@ -107,3 +107,29 @@ func TestExportCommand(t *testing.T) {
 		t.Fatal("exporting flag stuck")
 	}
 }
+
+func TestSaveAs(t *testing.T) {
+	m := testModel(t, 140, 40).Unsaved()
+	target := filepath.Join(t.TempDir(), "tune")
+	m, _ = typeCmd(m, "w "+target)
+	if m.dirty || m.dir != target+".shed" || m.proj.Name != "tune" {
+		t.Fatalf("save as: dirty %v dir %q name %q (%s)", m.dirty, m.dir, m.proj.Name, m.status)
+	}
+	if _, err := os.Stat(filepath.Join(target+".shed", "project.toml")); err != nil {
+		t.Fatal(err)
+	}
+	other := testModel(t, 140, 40)
+	other, _ = typeCmd(other, "w "+target)
+	if other.dir == target+".shed" {
+		t.Fatal("save as overwrote an existing project")
+	}
+}
+
+func TestBurstTypingSplitsIntoKeys(t *testing.T) {
+	m := testModel(t, 140, 40)
+	nm, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(":bpm 90")})
+	nm, _ = nm.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	if got := nm.(Model).proj.BPM; got != 90 {
+		t.Fatalf("burst-typed :bpm 90 gave %v", got)
+	}
+}

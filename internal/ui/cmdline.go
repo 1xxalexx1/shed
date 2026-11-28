@@ -52,7 +52,11 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 	}
 	switch f[0] {
 	case "w":
-		m.save()
+		if len(f) > 1 {
+			m.saveAs(f[1])
+		} else {
+			m.save()
+		}
 	case "q":
 		if m.dirty {
 			m.status = "Unsaved changes. :w to save, or :q! to quit anyway."
@@ -106,6 +110,25 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 		m.status = fmt.Sprintf("Unknown command :%s. Try :w, :q, :bpm, :loop, :track, :export.", f[0])
 	}
 	return m, nil
+}
+
+// saveAs saves to a new project directory and keeps working there.
+func (m *Model) saveAs(name string) bool {
+	dir := name
+	if !strings.HasSuffix(dir, ".shed") {
+		dir += ".shed"
+	}
+	if _, err := os.Stat(filepath.Join(dir, "project.toml")); err == nil && dir != m.dir {
+		m.status = dir + " already exists. Pick another name."
+		return false
+	}
+	oldDir, oldName := m.dir, m.proj.Name
+	m.dir, m.proj.Name = dir, strings.TrimSuffix(filepath.Base(dir), ".shed")
+	if !m.save() {
+		m.dir, m.proj.Name = oldDir, oldName
+		return false
+	}
+	return true
 }
 
 func (m *Model) save() bool {

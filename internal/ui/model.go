@@ -81,6 +81,9 @@ func New(p *project.Project, dir string, eng *engine.Engine, song *engine.Song) 
 	}
 }
 
+// Unsaved marks the project as not yet written to disk.
+func (m Model) Unsaved() Model { m.dirty = true; return m }
+
 // WithStatus sets the initial status-bar message.
 func (m Model) WithStatus(s string) Model { m.status = s; return m }
 
@@ -109,6 +112,22 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.status = fmt.Sprintf("Exported %s (%.1f s).", msg.path, msg.secs)
 		}
 	case tea.KeyMsg:
+		// Fast typing and pastes arrive as one multi-rune key; replay them
+		// one key at a time so every rune gets normal handling.
+		if msg.Type == tea.KeyRunes && len(msg.Runes) > 1 && !msg.Alt {
+			var cmds []tea.Cmd
+			var model tea.Model = m
+			for _, r := range msg.Runes {
+				k := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}}
+				if r == ' ' {
+					k = tea.KeyMsg{Type: tea.KeySpace, Runes: []rune{' '}}
+				}
+				var c tea.Cmd
+				model, c = model.Update(k)
+				cmds = append(cmds, c)
+			}
+			return model, tea.Batch(cmds...)
+		}
 		if m.cmdOn {
 			return m.cmdKey(msg)
 		}

@@ -195,6 +195,9 @@ func cmdOpen(dir string) error {
 			note += fmt.Sprintf(" (+%d more)", len(p.Warnings)-1)
 		}
 	}
+	if !isNew && ui.AutosaveNewer(dir) {
+		note = "Found an autosave newer than the saved song. :recover to load it."
+	}
 	if isNew {
 		m = m.Unsaved()
 		if note == "" {

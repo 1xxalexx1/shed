@@ -64,6 +64,8 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 		}
 		return m.quit()
 	case "q!":
+		// Discarding on purpose still leaves a way back.
+		m.autosave()
 		return m.quit()
 	case "wq", "x":
 		if m.save() {
@@ -118,6 +120,8 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 			break
 		}
 		m.setInstrument(f[1])
+	case "recover":
+		m.recover()
 	case "undo", "u":
 		m.undo()
 	case "redo":
@@ -153,6 +157,7 @@ func (m *Model) save() bool {
 		return false
 	}
 	m.dirty = false
+	clearAutosave(m.dir)
 	m.status = "Saved " + m.dir + "."
 	return true
 }

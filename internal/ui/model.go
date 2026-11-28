@@ -108,7 +108,7 @@ func (m Model) Unsaved() Model { m.dirty = true; return m }
 // WithStatus sets the initial status-bar message.
 func (m Model) WithStatus(s string) Model { m.status = s; return m }
 
-func (m Model) Init() tea.Cmd { return tick() }
+func (m Model) Init() tea.Cmd { return tea.Batch(tick(), autosaveTick()) }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
@@ -125,6 +125,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.master = max(m.eng.TakeMasterPeak(), m.master*0.8)
 		m.follow()
 		return m, tick()
+	case autosaveMsg:
+		m.autosave()
+		return m, autosaveTick()
 	case noteOffMsg:
 		tr, pitch := msg.tr, msg.pitch
 		m.send(func(*engine.Engine) { tr.Inst.NoteOff(pitch) })

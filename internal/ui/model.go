@@ -66,6 +66,9 @@ type Model struct {
 	roll    roll
 	drum    drumGrid
 	mix     mixer
+	typing  bool
+	octave  int
+	typeVel int
 	hist    history
 	// fxKinds records the effect types last sent to each live chain
 	// (keyed by *engine.Track, or masterKey), so the UI never reads engine
@@ -90,7 +93,7 @@ func New(p *project.Project, dir string, eng *engine.Engine, song *engine.Song) 
 	return Model{
 		fxKinds: kinds,
 		proj:    p, dir: dir, eng: eng, song: song, timing: song.Timing,
-		zoom:   seq.PPQ,
+		zoom: seq.PPQ, octave: 4, typeVel: 100,
 		meters: make([]float32, len(p.Tracks)),
 		status: "Press space to play.",
 	}
@@ -119,6 +122,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.master = max(m.eng.TakeMasterPeak(), m.master*0.8)
 		m.follow()
 		return m, tick()
+	case noteOffMsg:
+		tr, pitch := msg.tr, msg.pitch
+		m.send(func(*engine.Engine) { tr.Inst.NoteOff(pitch) })
+		return m, nil
 	case exportDoneMsg:
 		m.exporting = false
 		if msg.err != nil {
@@ -222,6 +229,16 @@ func (m *Model) send(c engine.Command) {
 
 func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	ks := k.String()
+	if m.typing {
+		if cmd, ok := m.typingKey(ks); ok {
+			return m, cmd
+		}
+	}
+	if ks == "K" {
+		m.typing = true
+		m.status = "Musical typing on: a-; play, z/x octave, c/v velocity, esc stops."
+		return m, nil
+	}
 	switch ks {
 	case "tab":
 		if m.focus == focusEditor {
@@ -386,7 +403,11 @@ func (m Model) topBar() string {
 	if m.proj.Loop.Enabled {
 		loop = sHead.Render("⟲")
 	}
-	right := tr + " " + sHead.Render(pos.String()) + " " + loop + " " + meter(m.master, 8)
+	keysOn := ""
+	if m.typing {
+		keysOn = sRec.Render(m.typingLabel()) + "  "
+	}
+	right := keysOn + tr + " " + sHead.Render(pos.String()) + " " + loop + " " + meter(m.master, 8)
 	gap := m.w - lipgloss.Width(left) - lipgloss.Width(right) - 2
 	return " " + left + strings.Repeat(" ", max(1, gap)) + right + " "
 }

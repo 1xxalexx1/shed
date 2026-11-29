@@ -12,6 +12,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/1xxalexx1/shed/internal/config"
 	"github.com/1xxalexx1/shed/internal/engine"
 	"github.com/1xxalexx1/shed/internal/project"
 	"github.com/1xxalexx1/shed/internal/seq"
@@ -91,6 +92,8 @@ type Model struct {
 	countLeft int64 // count-in frames left
 	comp      completion
 	pal       palette
+	cfg       config.Config
+	cfgPath   string
 	noteClip  []seq.Note // piano-roll clipboard, ticks from the first note
 	later     tea.Cmd    // a command an editor key wants run (auditions)
 	click     lastClick

@@ -128,6 +128,8 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 		m.syncEngine()
 		m.dirty = true
 		m.status = fmt.Sprintf("Time signature %d/4. Clips keep their positions in ticks.", n)
+	case "theme":
+		m.themeCommand(f)
 	case "key":
 		if len(f) < 2 {
 			m.status = "Usage: :key A min  (shown in the title; doesn't change notes)"

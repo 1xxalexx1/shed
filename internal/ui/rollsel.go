@@ -4,13 +4,8 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/charmbracelet/lipgloss"
-
 	"github.com/1xxalexx1/shed/internal/seq"
 )
-
-// sSelArea marks empty cells inside a piano-roll selection.
-var sSelArea = lipgloss.NewStyle().Foreground(cPatina)
 
 // rollSel is a piano-roll selection: the box between the anchor and the
 // cursor (v), or every note (ctrl+a).

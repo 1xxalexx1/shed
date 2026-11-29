@@ -64,7 +64,7 @@ var helpTyping = helpSection{"Musical typing (i)", [][2]string{
 
 var helpCommands = helpSection{"Commands", [][2]string{
 	{":w [name]", "save (as)"}, {":q  :q!  :wq", "quit"}, {":bpm 96", "tempo"},
-	{":loop 1 5", "loop bars 1 to 5"}, {":sig 3  :key A min", "meter, key"}, {":name TITLE", "rename song"}, {":export [file.wav]", "render to WAV"}, {":export stems [dir]", "one WAV per track"},
+	{":loop 1 5", "loop bars 1 to 5"}, {":sig 3  :key A min", "meter, key"}, {":name TITLE", "rename song"}, {":theme NAME", "colours (saved)"}, {":export [file.wav]", "render to WAV"}, {":export stems [dir]", "one WAV per track"},
 	{":track add KIND [name]", "pluck pad fm wave drums sampler audio"}, {":track rm | rename NAME", ""},
 	{":inst pluck|pad|fm|wave", "swap instrument"}, {":sample FILE.wav", "sampler: load; audio track: place"},
 	{":undo  :redo", ""}, {":recover", "load a newer autosave"},

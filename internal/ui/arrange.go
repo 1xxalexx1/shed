@@ -116,7 +116,7 @@ func (m Model) arrange(h int) string {
 		}
 		rows = append(rows, left+sMuted.Render("│")+strings.Join(cells, ""))
 	}
-	card := quickStart
+	card := quickStart()
 	if m.edKind != edNone || h-len(rows) < len(card)+2 || tw < 60 {
 		card = nil
 	}
@@ -132,7 +132,7 @@ func (m Model) arrange(h int) string {
 }
 
 // quickStart fills the empty space under the tracks until an editor opens.
-var quickStart = func() []string {
+func quickStart() []string {
 	k := [][2]string{
 		{"space", "play / stop"},
 		{"j k  h l", "pick a track, move the cursor along it"},
@@ -150,7 +150,7 @@ var quickStart = func() []string {
 		out = append(out, sKey.Render(pad(r[0], 10))+sMuted.Render(r[1]))
 	}
 	return out
-}()
+}
 
 func pad(s string, w int) string {
 	if n := lipgloss.Width(s); n < w {

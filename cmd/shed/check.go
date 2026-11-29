@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/1xxalexx1/shed/internal/config"
 	"github.com/1xxalexx1/shed/internal/project"
 	"github.com/1xxalexx1/shed/internal/seq"
 	"github.com/1xxalexx1/shed/skills"
@@ -113,5 +114,23 @@ func cmdSkill(args []string) error {
 		return err
 	}
 	fmt.Printf("Installed the shed skill in %s\n", root)
+	return nil
+}
+
+func cmdConfig() error {
+	path := config.Path()
+	c, err := config.Load(path)
+	if _, statErr := os.Stat(path); statErr != nil {
+		fmt.Printf("Settings file: %s (not created yet; all defaults)\n", path)
+	} else {
+		fmt.Printf("Settings file: %s\n", path)
+	}
+	if err != nil {
+		fmt.Printf("It has a problem, so shed ignores it: %v\n", err)
+	}
+	fmt.Printf("\nOptions (uncomment and edit; :theme NAME in the app also saves the theme):\n\n%s", config.Example)
+	if c != (config.Config{}) {
+		fmt.Println("\n(Your file sets some of these; it wins over the defaults.)")
+	}
 	return nil
 }

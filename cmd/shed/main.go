@@ -12,6 +12,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"github.com/1xxalexx1/shed/internal/config"
 	"github.com/1xxalexx1/shed/internal/device"
 	"github.com/1xxalexx1/shed/internal/engine"
 	"github.com/1xxalexx1/shed/internal/export"
@@ -32,6 +33,7 @@ Usage:
   shed check PROJECT                 validate a project and summarise it (for scripts and agents)
   shed format                        print the project file format reference
   shed skill [DIR]                   print the agent skill, or install it into DIR
+  shed config                        show where settings live and every option
   shed version
 
 Render flags:
@@ -75,6 +77,8 @@ func run(args []string) error {
 		return nil
 	case "skill":
 		return cmdSkill(args[1:])
+	case "config":
+		return cmdConfig()
 	}
 	if strings.HasPrefix(args[0], "-") {
 		return fmt.Errorf("unknown flag %s. Run 'shed help'", args[0])
@@ -205,13 +209,17 @@ func cmdOpen(dir string) error {
 			return fmt.Errorf("couldn't open %s: %w", dir, err)
 		}
 	}
-	const rate = 48000
-	song, err := p.BuildSong(rate)
+	cfg, cfgErr := config.Load(config.Path())
+	rate := 48000
+	if cfg.SampleRate != 0 {
+		rate = cfg.SampleRate
+	}
+	song, err := p.BuildSong(float64(rate))
 	if err != nil {
 		return err
 	}
-	eng := engine.New(rate, song)
-	out, err := device.OpenOutput(eng, device.Config{SampleRate: rate})
+	eng := engine.New(float64(rate), song)
+	out, err := device.OpenOutput(eng, device.Config{SampleRate: rate, BufferFrames: cfg.BufferFrames})
 	note := ""
 	if err != nil {
 		note = err.Error() + " Running silent."
@@ -221,7 +229,7 @@ func cmdOpen(dir string) error {
 		}
 	}
 	defer out.Close()
-	m := ui.New(p, dir, eng, song)
+	m := ui.New(p, dir, eng, song).WithConfig(cfg, config.Path())
 	m = m.WithRecorder(func(path string, rate int) (ui.Recorder, error) {
 		return device.StartRecording(path, device.Config{SampleRate: rate})
 	})
@@ -258,9 +266,16 @@ func cmdOpen(dir string) error {
 	if midiNote != "" {
 		note = strings.TrimSpace(note + " " + midiNote)
 	}
+	if cfgErr != nil {
+		note = strings.TrimSpace("Settings ignored: " + cfgErr.Error() + " " + note)
+	}
 	if note != "" {
 		m = m.WithStatus(note)
 	}
-	_, err = tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion()).Run()
+	opts := []tea.ProgramOption{tea.WithAltScreen()}
+	if cfg.Mouse == nil || *cfg.Mouse {
+		opts = append(opts, tea.WithMouseCellMotion())
+	}
+	_, err = tea.NewProgram(m, opts...).Run()
 	return err
 }

@@ -135,13 +135,30 @@ shed new NAME                      create NAME.shed/ on disk without opening it
 shed check PROJECT                 validate a project and summarise it (exit 1 on problems)
 shed format                        print the file format reference (keys, ranges, presets, effects)
 shed skill [DIR]                   print the agent skill, or install it into DIR
+shed config                        show where settings live and every option
 ```
 
 Inside the app: `:w [name]`, `:q`, `:wq`, `:bpm 96`, `:loop 1 5`,
 `:export [file.wav]`, `:export stems`, `:track add pluck|pad|fm|wave|drums|sampler|audio [name]`,
 `:track rm`, `:track rename NAME`, `:inst pluck|pad|fm|wave`, `:sample FILE.wav`,
 `:undo`, `:redo`, `:recover`, `:metro on|off`, `:countin BARS`,
-`:quantize off|1/4|1/8|1/16|1/32`.
+`:quantize off|1/4|1/8|1/16|1/32`, `:transpose N`, `:sig 3`, `:key A min`,
+`:name TITLE`, `:theme NAME`.
+
+## Settings
+
+`~/.config/shed/config.toml` (`shed config` prints the path and every option):
+
+```toml
+theme = "night"        # workshop, night, paper (light terminals), moss
+metronome = true
+count_in = 1
+quantize = "1/16"
+mouse = true           # off lets your terminal select text
+buffer_frames = 256    # raise it if you hear crackles
+```
+
+`:theme NAME` switches colours live and saves the choice.
 
 ## Project format
 
@@ -196,7 +213,7 @@ Pre-alpha, but it makes music. Milestones from the [spec](docs/SPEC.md):
 - [x] M2 Beat: drum kit and grid, multiple tracks, clip editing, loops
 - [x] M3 Band: mixer, effects, pad, fm, sampler, musical typing, undo/redo
 - [x] M4 Booth: audio and MIDI recording, metronome, count-in, stems
-- [ ] M5 Polish: themes, config file, release binaries
+- [ ] M5 Polish: themes, config file, release binaries (themes and config are done; releases are next)
 
 The engine renders offline with the same code as live playback, so exports
 match what you hear sample for sample. The audio thread never allocates or

@@ -181,11 +181,11 @@ func (m Model) paletteKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.pal.i = max(0, m.pal.i-1)
 		return m, nil
 	case "down", "ctrl+j", "ctrl+n", "tab":
-		m.pal.i = min(len(items)-1, m.pal.i+1)
+		m.pal.i = max(0, min(len(items)-1, m.pal.i+1))
 		return m, nil
 	case "enter":
 		m.pal.on = false
-		if m.pal.i < len(items) {
+		if m.pal.i >= 0 && m.pal.i < len(items) {
 			return m.runAction(items[m.pal.i])
 		}
 		return m, nil
@@ -266,7 +266,7 @@ func keyMsg(k string) tea.KeyMsg {
 func (m Model) paletteView(w, h int) string {
 	items := m.paletteItems()
 	title := sTitle.Render("Actions") + sMuted.Render(" — type to search, ↑/↓ choose, enter runs, esc closes. The key on the right does it directly.")
-	prompt := " " + sKey.Render("›") + " " + sText.Render(m.pal.filter) + sAccent.Render("▏")
+	prompt := " " + sKey.Render("›") + " " + sText.Render(tail(m.pal.filter, w-6)) + sAccent.Render("▏")
 	lines := []string{pad(ansi.Truncate(title, w, ""), w), pad(prompt, w), strings.Repeat(" ", w)}
 	rows := h - len(lines)
 	top := max(0, m.pal.i-rows+1)
@@ -291,4 +291,13 @@ func (m Model) paletteView(w, h int) string {
 		lines = append(lines, strings.Repeat(" ", w))
 	}
 	return strings.Join(lines[:h], "\n")
+}
+
+// tail keeps the end of s within w cells, so the cursor stays in view.
+func tail(s string, w int) string {
+	r := []rune(s)
+	if w < 2 || len(r) <= w {
+		return s
+	}
+	return "…" + string(r[len(r)-(w-1):])
 }

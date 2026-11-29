@@ -285,17 +285,27 @@ func (m *Model) editorKey(k string) bool {
 }
 
 func (m *Model) editorView(w, h int) string {
+	var v string
 	switch m.edKind {
 	case edDrums:
-		return m.drumView(w, h)
+		v = m.drumView(w, h)
 	case edMixer:
-		return m.mixView(w, h)
+		v = m.mixView(w, h)
 	case edInst:
-		return m.instView(w, h)
+		v = m.instView(w, h)
 	case edTrackPick:
-		return m.trackPickView(w, h)
+		v = m.trackPickView(w, h)
+	default:
+		v = m.rollView(w, h)
 	}
-	return m.rollView(w, h)
+	// A line wider than the pane would wrap and push the layout down.
+	lines := strings.Split(v, "\n")
+	for i, l := range lines {
+		if lipgloss.Width(l) > w {
+			lines[i] = ansi.Truncate(l, w, "…")
+		}
+	}
+	return strings.Join(lines, "\n")
 }
 
 // headTick is the playhead in ticks.
@@ -599,7 +609,7 @@ func (m Model) footerKeys() []string {
 func (m Model) statusBar() string {
 	var line string
 	if m.cmdOn {
-		line = " " + sKey.Render(":") + sText.Render(m.cmdBuf) + sAccent.Render("▏")
+		line = " " + sKey.Render(":") + sText.Render(tail(m.cmdBuf, m.w-6)) + sAccent.Render("▏")
 		if c := m.comp.cands; len(c) > 1 {
 			var opts []string
 			for i, s := range c {

@@ -27,12 +27,14 @@ func (m Model) arrange(h int) string {
 	var rows []string
 	// Ruler
 	var ruler strings.Builder
+	free := 0 // first cell after the last label plus a gap
 	for c := 0; c < tw; {
 		t := m.scroll + int64(c)*m.zoom
-		if t%bar == 0 {
+		if t%bar == 0 && c >= free {
 			label := fmt.Sprintf("%d", t/bar+1)
 			ruler.WriteString(label)
 			c += len(label)
+			free = c + 1
 			continue
 		}
 		if t%seq.PPQ == 0 {

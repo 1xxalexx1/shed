@@ -54,7 +54,7 @@ func (m Model) mouse(msg tea.MouseMsg) Model {
 		case tea.MouseButtonWheelUp:
 			m.pal.i = max(0, m.pal.i-1)
 		case tea.MouseButtonWheelDown:
-			m.pal.i = min(len(m.paletteItems())-1, m.pal.i+1)
+			m.pal.i = max(0, min(len(m.paletteItems())-1, m.pal.i+1))
 		}
 		return m
 	}

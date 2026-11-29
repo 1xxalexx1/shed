@@ -9,6 +9,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/1xxalexx1/shed/internal/seq"
+
+	"github.com/1xxalexx1/shed/internal/project"
+	"github.com/1xxalexx1/shed/internal/wav"
 )
 
 func typeCmd(m Model, line string) (Model, tea.Cmd) {
@@ -204,6 +207,37 @@ func TestMIDIExportImport(t *testing.T) {
 	}
 	m, _ = typeCmd(m, "import /nope.mid")
 	if !strings.Contains(m.status, "Couldn't import") {
+		t.Fatal(m.status)
+	}
+}
+
+func TestExportLoop(t *testing.T) {
+	m := testModel(t, 140, 40)
+	m.proj.Loop = project.Loop{Enabled: true, Start: m.bar(), End: 3 * m.bar()}
+	out := filepath.Join(t.TempDir(), "loop.wav")
+	m, cmd := typeCmd(m, "export loop "+out)
+	if cmd == nil {
+		t.Fatal(m.status)
+	}
+	done := cmd().(exportDoneMsg)
+	if done.err != nil {
+		t.Fatal(done.err)
+	}
+	nm, _ := m.Update(done)
+	m = nm.(Model)
+	a, err := wav.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := int(m.timing.TickToFrame(3*m.bar()) - m.timing.TickToFrame(m.bar()))
+	// The export renders at 48 kHz whatever the device rate.
+	want = int(float64(want) * 48000 / m.timing.SampleRate)
+	if d := a.Frames() - want; d < -1 || d > 1 {
+		t.Fatalf("loop export %d frames, want %d", a.Frames(), want)
+	}
+	m.proj.Loop = project.Loop{}
+	m, _ = typeCmd(m, "export loop")
+	if !strings.Contains(m.status, "No loop region") {
 		t.Fatal(m.status)
 	}
 }

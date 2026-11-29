@@ -44,7 +44,7 @@ func candidates(line string) (base string, word string, out []string) {
 	case len(f) == 2 && f[0] == "inst":
 		pool = []string{"fm", "pad", "pluck", "wave"}
 	case len(f) == 2 && f[0] == "export":
-		pool = append([]string{"midi", "stems"}, paths(word, ".wav")...)
+		pool = append([]string{"loop", "midi", "stems"}, paths(word, ".wav")...)
 	case len(f) >= 2 && f[0] == "import":
 		arg := strings.TrimLeft(line[len("import"):], " ")
 		base, word = line[:len(line)-len(arg)], arg

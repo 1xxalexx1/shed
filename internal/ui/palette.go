@@ -114,6 +114,7 @@ var actions = []action{
 	{group: "File", name: "Save as…", keys: ":w name", cmd: "w "},
 	{group: "File", name: "Export song to WAV", keys: ":export", cmd: "export", tags: "render bounce mixdown"},
 	{group: "File", name: "Export stems (one WAV per track)", keys: ":export stems", cmd: "export stems"},
+	{group: "File", name: "Export the loop region to WAV", keys: ":export loop", cmd: "export loop", tags: "render bounce sample"},
 	{group: "File", name: "Export MIDI file", keys: ":export midi", cmd: "export midi", tags: "mid smf daw"},
 	{group: "File", name: "Import a MIDI file…", keys: ":import song.mid", cmd: "import ", tags: "mid smf open load"},
 	{group: "File", name: "Undo", keys: "ctrl+z", press: []string{"ctrl+z"}},

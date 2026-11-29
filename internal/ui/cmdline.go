@@ -239,19 +239,31 @@ func (m Model) export(args []string) (tea.Model, tea.Cmd) {
 		m.exportMIDI(args[1:])
 		return m, nil
 	}
-	stems := len(args) > 0 && args[0] == "stems"
-	if stems {
+	stems, loop := false, false
+	for len(args) > 0 && (args[0] == "stems" || args[0] == "loop") {
+		stems, loop = stems || args[0] == "stems", loop || args[0] == "loop"
 		args = args[1:]
 	}
 	path := filepath.Join(m.dir, "renders", m.proj.Name+".wav")
+	if loop {
+		path = filepath.Join(m.dir, "renders", m.proj.Name+"-loop.wav")
+	}
 	if stems {
 		path = filepath.Join(m.dir, "renders", "stems")
 	}
 	if len(args) > 0 {
 		path = args[0]
 	}
-	end := m.proj.Length()
-	if end <= 0 {
+	start, end := int64(0), m.proj.Length()
+	if loop {
+		lp := m.proj.Loop
+		if lp.End <= lp.Start {
+			m.status = "No loop region to export: [ and ] set it in the tracks pane."
+			return m, nil
+		}
+		start, end = lp.Start, lp.End
+	}
+	if end <= start {
 		m.status = "Nothing to export: the project has no clips."
 		return m, nil
 	}
@@ -271,7 +283,10 @@ func (m Model) export(args []string) (tea.Model, tea.Cmd) {
 	}
 	m.exporting = true
 	m.status = "Exporting " + path + "..."
-	opts := export.Options{Rate: rate, Format: wav.PCM24, End: end, MaxTail: 4}
+	opts := export.Options{Rate: rate, Format: wav.PCM24, Start: start, End: end, MaxTail: 4}
+	if loop {
+		opts.MaxTail = 0 // exactly the loop's length, so it repeats cleanly
+	}
 	if stems {
 		// Snapshot now: the render goroutine must not touch the live project.
 		snap := m.proj.Clone()

@@ -233,7 +233,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.pal.on {
 		return m.paletteKey(msg)
 	}
-	if msg.String() == "ctrl+p" {
+	if msg.String() == "ctrl+p" || msg.String() == "f1" {
 		m.help = false
 		return m.openPalette(), nil
 	}

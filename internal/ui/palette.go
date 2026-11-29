@@ -171,7 +171,7 @@ func (m Model) openPalette() Model {
 func (m Model) paletteKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	items := m.paletteItems()
 	switch k.String() {
-	case "esc", "ctrl+c", "ctrl+p":
+	case "esc", "ctrl+c", "ctrl+p", "f1":
 		m.pal.on = false
 		return m, nil
 	case "up", "ctrl+k", "shift+tab":

@@ -17,7 +17,7 @@ var helpGlobal = helpSection{"Anywhere", [][2]string{
 	{"o", "loop on/off"}, {"tab", "switch pane"}, {"esc", "back / close"},
 	{"i", "musical typing (esc stops)"}, {"R", "record (count-in, then play)"},
 	{"C", "metronome click"}, {"ctrl+z / ctrl+y", "undo / redo"},
-	{"mouse", "click, double-click clips, drag sliders"}, {"ctrl+s", "save"}, {":", "command line"}, {"ctrl+p", "all actions, searchable"}, {"?", "this help"}, {"q", "quit"},
+	{"mouse", "click, double-click clips, drag sliders"}, {"ctrl+s", "save"}, {":", "command line"}, {"ctrl+p or F1", "all actions, searchable"}, {"?", "this help"}, {"q", "quit"},
 }}
 
 var helpArrange = helpSection{"Tracks", [][2]string{

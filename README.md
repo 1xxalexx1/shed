@@ -81,7 +81,7 @@ the shell.
   along an instrument slider, and scroll to nudge values.
 - **New? Type `:tutorial`.** A guided first song on the status line; each
   step moves on by itself once you've done it.
-- **Lost? Press `ctrl+p`.** Every action is listed there and searchable
+- **Lost? Press `ctrl+p`** (or `F1`, if your terminal keeps ctrl+p). Every action is listed there and searchable
   ("reverb", "tempo", "record"); enter runs it, and the key on the right
   is the shortcut for next time. The bottom line always shows the keys for
   the pane you're in.

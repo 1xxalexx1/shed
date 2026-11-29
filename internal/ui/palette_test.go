@@ -91,3 +91,10 @@ func TestFooterShowsActionsHint(t *testing.T) {
 		t.Fatal("no quick start card")
 	}
 }
+
+func TestPaletteF1(t *testing.T) {
+	nm, _ := testModel(t, 120, 36).Update(tea.KeyMsg{Type: tea.KeyF1})
+	if !nm.(Model).pal.on {
+		t.Fatal("F1 did not open the palette")
+	}
+}

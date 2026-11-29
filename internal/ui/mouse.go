@@ -37,7 +37,16 @@ func (m Model) layout() layout {
 }
 
 func (m Model) mouse(msg tea.MouseMsg) Model {
-	if m.cmdOn || m.help || m.w < minW || m.h < minH {
+	if m.cmdOn || m.w < minW || m.h < minH {
+		return m
+	}
+	if m.help {
+		switch msg.Button {
+		case tea.MouseButtonWheelUp:
+			m.helpScroll = max(0, m.helpScroll-3)
+		case tea.MouseButtonWheelDown:
+			m.helpScroll = min(m.helpMaxScroll(), m.helpScroll+3)
+		}
 		return m
 	}
 	if m.pal.on {

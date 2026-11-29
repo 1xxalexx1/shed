@@ -103,29 +103,18 @@ func renderSection(s helpSection, w int) []string {
 
 // helpView fills w×h with the help for the focused pane, in two columns.
 func (m Model) helpView(w, h int) string {
-	colW := (w - 3) / 2
-	var left, right []string
-	secs := m.helpSections()
-	for i, s := range secs {
-		r := renderSection(s, colW)
-		if i%2 == 0 {
-			left = append(left, r...)
-		} else {
-			right = append(right, r...)
+	body := m.helpBody(w)
+	rows := h - 2
+	scroll := min(m.helpScroll, max(0, len(body)-rows))
+	hint := " — keys for the focused pane first. ? or esc closes."
+	if len(body) > rows {
+		hint += " j/k scroll"
+		if scroll+rows < len(body) {
+			hint += " (more below)"
 		}
 	}
-	title := sTitle.Render("Help") + sMuted.Render(" — keys for the focused pane first. Press ? or esc to close.")
-	lines := []string{pad(title, w), strings.Repeat(" ", w)}
-	for i := 0; i < max(len(left), len(right)); i++ {
-		var a, b string
-		if i < len(left) {
-			a = left[i]
-		}
-		if i < len(right) {
-			b = right[i]
-		}
-		lines = append(lines, pad(" "+pad(a, colW)+" "+b, w))
-	}
+	lines := []string{pad(sTitle.Render("Help")+sMuted.Render(hint), w), strings.Repeat(" ", w)}
+	lines = append(lines, body[scroll:min(len(body), scroll+rows)]...)
 	for len(lines) < h {
 		lines = append(lines, strings.Repeat(" ", w))
 	}
@@ -135,4 +124,37 @@ func (m Model) helpView(w, h int) string {
 		}
 	}
 	return strings.Join(lines[:h], "\n")
+}
+
+// helpBody is the two-column help, one string per line, w wide.
+func (m Model) helpBody(w int) []string {
+	colW := (w - 3) / 2
+	var left, right []string
+	// The focused pane's keys go top left; the rest fill whichever column
+	// is shorter.
+	for i, s := range m.helpSections() {
+		r := renderSection(s, colW)
+		if i == 0 || (i > 1 && len(left) <= len(right)) {
+			left = append(left, r...)
+		} else {
+			right = append(right, r...)
+		}
+	}
+	var body []string
+	for i := 0; i < max(len(left), len(right)); i++ {
+		var a, b string
+		if i < len(left) {
+			a = left[i]
+		}
+		if i < len(right) {
+			b = right[i]
+		}
+		body = append(body, pad(" "+pad(a, colW)+" "+b, w))
+	}
+	return body
+}
+
+// helpMaxScroll is how far the help can scroll at the current size.
+func (m Model) helpMaxScroll() int {
+	return max(0, len(m.helpBody(m.w-2))-(m.h-3-2-2))
 }

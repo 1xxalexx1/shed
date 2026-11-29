@@ -84,22 +84,23 @@ type Model struct {
 	fxKinds map[any][]string
 	timing  seq.Timing // UI copy; the engine's copy is changed by command
 
-	cmdOn     bool
-	rec       recState
-	midi      midiState
-	recorder  RecorderFunc
-	counting  bool  // count-in running (from the engine)
-	countLeft int64 // count-in frames left
-	comp      completion
-	pal       palette
-	cfg       config.Config
-	cfgPath   string
-	noteClip  []seq.Note // piano-roll clipboard, ticks from the first note
-	later     tea.Cmd    // a command an editor key wants run (auditions)
-	click     lastClick
-	cmdBuf    string
-	quitArmed bool
-	exporting bool
+	cmdOn      bool
+	rec        recState
+	midi       midiState
+	recorder   RecorderFunc
+	counting   bool  // count-in running (from the engine)
+	countLeft  int64 // count-in frames left
+	comp       completion
+	pal        palette
+	cfg        config.Config
+	cfgPath    string
+	helpScroll int
+	noteClip   []seq.Note // piano-roll clipboard, ticks from the first note
+	later      tea.Cmd    // a command an editor key wants run (auditions)
+	click      lastClick
+	cmdBuf     string
+	quitArmed  bool
+	exporting  bool
 }
 
 // New builds the UI for a loaded project and a running engine playing song.
@@ -301,13 +302,23 @@ func (m *Model) send(c engine.Command) {
 func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	ks := k.String()
 	if m.help {
-		if ks == "?" || ks == "esc" {
+		switch ks {
+		case "?", "esc", "q":
 			m.help = false
+		case "j", "down":
+			m.helpScroll++
+		case "k", "up":
+			m.helpScroll = max(0, m.helpScroll-1)
+		case "pgdown", " ", "ctrl+d":
+			m.helpScroll += 10
+		case "pgup", "ctrl+u":
+			m.helpScroll = max(0, m.helpScroll-10)
 		}
+		m.helpScroll = min(m.helpScroll, m.helpMaxScroll())
 		return m, nil
 	}
 	if ks == "?" {
-		m.help = true
+		m.help, m.helpScroll = true, 0
 		return m, nil
 	}
 	if m.typing {
@@ -544,7 +555,7 @@ func (m Model) footerKeys() []string {
 	case m.pal.on:
 		return []string{"type", "search", "↑/↓", "choose", "enter", "run", "esc", "close"}
 	case m.help:
-		return []string{"?", "close help", "esc", "close help", "^p", "all actions"}
+		return []string{"j/k", "scroll", "?/esc", "close help", "^p", "all actions"}
 	case m.typing:
 		return []string{"a-;", "play notes", "z/x", "octave", "c/v", "velocity", "R", "record", "space", "play", "esc", "stop typing"}
 	case m.focus == focusEditor && m.edKind == edInst:

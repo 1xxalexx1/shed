@@ -191,3 +191,26 @@ func TestHelpOverlay(t *testing.T) {
 		}
 	}
 }
+
+func TestHelpScrollsToEverything(t *testing.T) {
+	m := press(testModel(t, 100, 30), "?")
+	if strings.Contains(m.View(), ":theme NAME") {
+		t.Skip("everything fits; nothing to scroll")
+	}
+	for i := 0; i < 60; i++ {
+		m = press(m, "j")
+	}
+	v := m.View()
+	if !strings.Contains(v, ":theme NAME") || strings.Contains(v, "more below") {
+		t.Fatalf("bottom of help not reachable:\n%s", v)
+	}
+	for _, l := range strings.Split(v, "\n") {
+		if w := lipgloss.Width(l); w != 100 {
+			t.Fatalf("width %d", w)
+		}
+	}
+	m = press(m, "k")
+	if m.helpScroll != m.helpMaxScroll()-1 {
+		t.Fatalf("k after bottom: %d vs max %d", m.helpScroll, m.helpMaxScroll())
+	}
+}

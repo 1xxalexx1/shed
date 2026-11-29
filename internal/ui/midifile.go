@@ -14,6 +14,9 @@ func (m *Model) exportMIDI(args []string) {
 	path := filepath.Join(m.dir, "renders", m.proj.Name+".mid")
 	if len(args) > 0 {
 		path = strings.Join(args, " ")
+		if filepath.Ext(path) == "" {
+			path += ".mid"
+		}
 	}
 	if m.proj.Length() <= 0 {
 		m.status = "Nothing to export: the project has no clips."
@@ -28,7 +31,7 @@ func (m *Model) exportMIDI(args []string) {
 		m.status = "Couldn't export: " + err.Error()
 		return
 	}
-	m.status = fmt.Sprintf("Exported %s (%d tracks, drums on channel 10).", path, len(f.Tracks))
+	m.status = fmt.Sprintf("Exported %s (%d tracks, drums on channel 10).", m.shortPath(path), len(f.Tracks))
 }
 
 // importMIDI is :import file.mid.
@@ -56,4 +59,21 @@ func (m *Model) importMIDI(path string) {
 	if d := f.BPM - m.proj.BPM; d > 0.5 || d < -0.5 {
 		m.status += fmt.Sprintf(" The file is at %g BPM; :bpm %g to match.", float64(int(f.BPM*10+0.5))/10, float64(int(f.BPM*10+0.5))/10)
 	}
+}
+
+// shortPath shows paths inside the project relative to it, so the file
+// name fits on the status line.
+func (m *Model) shortPath(p string) string {
+	if m.dir == "" {
+		return p
+	}
+	abs, err1 := filepath.Abs(p)
+	dir, err2 := filepath.Abs(m.dir)
+	if err1 != nil || err2 != nil {
+		return p
+	}
+	if rel, err := filepath.Rel(dir, abs); err == nil && !strings.HasPrefix(rel, "..") {
+		return filepath.Join(filepath.Base(dir), rel)
+	}
+	return p
 }

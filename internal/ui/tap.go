@@ -41,6 +41,7 @@ func (m *Model) tap() {
 		m.status = "Tap tempo: that's outside 20-400 BPM."
 		return
 	}
+	m.mergeUndo = len(m.taps) > 2 // one undo step for the whole run of taps
 	m.setBPM(bpm)
 	m.status = fmt.Sprintf("Tap tempo: %g BPM (%d taps). ctrl+z undoes it.", bpm, len(m.taps))
 }

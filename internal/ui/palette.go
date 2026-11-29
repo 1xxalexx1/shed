@@ -22,7 +22,7 @@ type action struct {
 }
 
 var actions = []action{
-	{group: "Play", name: "Add a marker at the cursor…", keys: ":mark NAME", cmd: "mark ", tags: "section label verse chorus drop"},
+	{group: "Play", name: "Add a marker at the cursor…", keys: ":mark NAME", cmd: "mark ", tags: "section label verse drop"},
 	{group: "Play", name: "Next / previous marker", keys: ") (", tags: "jump section"},
 	{group: "Play", name: "Remove the marker at the cursor", keys: ":mark rm", cmd: "mark rm", tags: "section delete"},
 	{group: "Play", name: "Play / stop", keys: "space", press: []string{" "}},
@@ -139,16 +139,20 @@ func (m Model) paletteItems() []action {
 	if m.focus == focusEditor {
 		ed = m.edKind
 	}
-	var own, rest []action
+	// The focused editor's actions first, then the general ones, then the
+	// other editors' (running one of those says how to open its editor).
+	var own, rest, other []action
 	for _, a := range actions {
 		switch {
 		case a.on != edNone && a.on == ed:
 			own = append(own, a)
 		case a.on == edNone:
 			rest = append(rest, a)
+		default:
+			other = append(other, a)
 		}
 	}
-	all := append(own, rest...)
+	all := append(append(own, rest...), other...)
 	f := strings.ToLower(strings.TrimSpace(m.pal.filter))
 	if f == "" {
 		return all
@@ -225,7 +229,11 @@ func (m Model) runAction(a action) (tea.Model, tea.Cmd) {
 		return m.runCommand(a.cmd)
 	}
 	if len(a.press) == 0 {
-		m.status = "That one has no single key: use " + a.keys + " in the " + strings.ToLower(a.group) + "."
+		m.status = "That's more than one key: press " + a.keys + " yourself."
+		return m, nil
+	}
+	if a.on != edNone && (m.focus != focusEditor || m.edKind != a.on) {
+		m.status = "That's a " + strings.ToLower(a.group) + " key. " + openHint[a.on]
 		return m, nil
 	}
 	if a.tracks {
@@ -311,4 +319,12 @@ func tail(s string, w int) string {
 		return s
 	}
 	return "…" + string(r[len(r)-(w-1):])
+}
+
+// openHint says how to get to each editor.
+var openHint = map[edKind]string{
+	edRoll:  "Open a melodic clip first: select it and press enter.",
+	edDrums: "Open a drum clip first: select it on the Drums track and press enter.",
+	edInst:  "Open the instrument panel first: I.",
+	edMixer: "Open the mixer first: M.",
 }

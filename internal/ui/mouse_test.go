@@ -116,3 +116,16 @@ func TestMouseMixerAddEffect(t *testing.T) {
 		t.Fatal("footer does not show effect keys")
 	}
 }
+
+func TestPickerHeaderNamesTheRealSlot(t *testing.T) {
+	m := press(testModel(t, 140, 40), "M")
+	m.mix.strip = 1 // a strip with no effects in the starter song
+	if fx := m.effectsOf(1); fx == nil || len(*fx) != 0 {
+		t.Skip("starter strip 1 has effects")
+	}
+	m.mix.row = mxFx0 + 2 // the third, empty slot
+	m = press(m, "enter")
+	if !strings.Contains(m.View(), "slot 1") {
+		t.Fatal("picker header should name slot 1, where the effect will go")
+	}
+}

@@ -104,6 +104,7 @@ type Model struct {
 	rowClipOK  bool
 	rng        *rand.Rand // :humanize; nil means seeded from the clock
 	taps       []time.Time
+	mergeUndo  bool             // this key continues the last undo step (tap tempo)
 	clock      func() time.Time // tests replace it; nil is time.Now
 	clipBoard  *project.Clip    // tracks-pane clipboard
 	clipKind   string           // kindOf the track it came from
@@ -179,9 +180,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			m.status = "Couldn't export: " + msg.err.Error()
 		} else if msg.stems > 0 {
-			m.status = fmt.Sprintf("Exported %d stems to %s.", msg.stems, msg.path)
+			m.status = fmt.Sprintf("Exported %d stems to %s.", msg.stems, m.shortPath(msg.path))
 		} else {
-			m.status = fmt.Sprintf("Exported %s (%.1f s).", msg.path, msg.secs)
+			m.status = fmt.Sprintf("Exported %s (%.1f s).", m.shortPath(msg.path), msg.secs)
 		}
 	case tea.MouseMsg:
 		if msg.Action == tea.MouseActionMotion {
@@ -224,9 +225,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		before := m.proj.Clone()
+		if !m.cmdOn && !m.pal.on {
+			m.status = "" // a message belongs to the key that made it
+		}
+		m.mergeUndo = false
 		nm, cmd := m.handleKey(msg)
 		mm := nm.(Model)
-		if !mm.rec.on && !m.rec.on && !reflect.DeepEqual(before, mm.proj) && mm.proj == m.proj {
+		if !mm.rec.on && !m.rec.on && !mm.mergeUndo && !reflect.DeepEqual(before, mm.proj) && mm.proj == m.proj {
 			mm.hist.push(before)
 		}
 		mm.tutCheck()

@@ -173,3 +173,22 @@ name = "intro"
 		t.Fatalf("err %v", err)
 	}
 }
+
+func TestSaveKeepsFileMode(t *testing.T) {
+	dir := writeProject(t, "format_version = 1\nname = \"m\"\n", nil)
+	path := filepath.Join(dir, "project.toml")
+	if err := os.Chmod(path, 0o664); err != nil {
+		t.Fatal(err)
+	}
+	p, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Save(dir); err != nil {
+		t.Fatal(err)
+	}
+	st, _ := os.Stat(path)
+	if st.Mode().Perm() != 0o664 {
+		t.Fatalf("mode %v", st.Mode().Perm())
+	}
+}

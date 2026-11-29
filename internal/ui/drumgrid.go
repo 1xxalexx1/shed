@@ -151,7 +151,7 @@ func (m *Model) drumKey(k string) bool {
 					p.Notes = append(p.Notes, nt)
 				}
 			}
-			m.status = "Pasted onto the " + inst.PieceInfo[d.row].Name + " row."
+			m.status = "Pasted onto the " + inst.PieceInfo[d.row].Name + " row (replacing it; ctrl+z undoes it)."
 		} else {
 			m.status = "Cleared the " + inst.PieceInfo[d.row].Name + " row."
 		}

@@ -98,3 +98,16 @@ func TestPaletteF1(t *testing.T) {
 		t.Fatal("F1 did not open the palette")
 	}
 }
+
+func TestPaletteListsOtherEditorsActions(t *testing.T) {
+	m := testModel(t, 120, 36)
+	m = typeText(ctrlP(m), "humanize")
+	items := m.paletteItems()
+	if len(items) == 0 || items[0].cmd != "humanize" {
+		t.Fatalf("items %+v", items)
+	}
+	m = press(typeText(ctrlP(testModel(t, 120, 36)), "copy row"), "enter")
+	if !strings.Contains(m.status, "drum clip first") {
+		t.Fatal(m.status)
+	}
+}

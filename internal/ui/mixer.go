@@ -422,7 +422,7 @@ func (m *Model) stripView(i, h int) string {
 
 func (m *Model) pickView(w, h int) string {
 	x := &m.mix
-	lines := []string{pad(sTitle.Render("Add effect")+sMuted.Render(fmt.Sprintf(" — %s slot %d   enter add · esc cancel", m.stripName(x.strip), x.row-mxFx0+1)), w)}
+	lines := []string{pad(sTitle.Render("Add effect")+sMuted.Render(fmt.Sprintf(" — %s slot %d   enter add · esc cancel", m.stripName(x.strip), m.pickSlot())), w)}
 	for i, t := range fx.Types() {
 		spec, _ := fx.Lookup(t)
 		st := sText
@@ -487,4 +487,15 @@ func (m *Model) fxView(w, h int) string {
 		lines = append(lines, strings.Repeat(" ", w))
 	}
 	return strings.Join(lines[:h], "\n")
+}
+
+// pickSlot is the slot a picked effect lands in: the row under the cursor
+// if it holds an effect (replacing it), else the first empty one, since
+// effects fill their slots in order.
+func (m *Model) pickSlot() int {
+	row := m.mix.row - mxFx0
+	if fx := m.effectsOf(m.mix.strip); fx != nil && row >= len(*fx) {
+		return len(*fx) + 1
+	}
+	return row + 1
 }

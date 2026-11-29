@@ -255,6 +255,9 @@ func (m Model) export(args []string) (tea.Model, tea.Cmd) {
 	}
 	if len(args) > 0 {
 		path = args[0]
+		if !stems && filepath.Ext(path) == "" {
+			path += ".wav"
+		}
 	}
 	start, end := int64(0), m.proj.Length()
 	if loop {

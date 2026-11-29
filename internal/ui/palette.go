@@ -75,6 +75,11 @@ var actions = []action{
 	{group: "Piano roll", name: "Finer grid", keys: "=", press: []string{"="}, on: edRoll},
 	{group: "Piano roll", name: "Coarser grid", keys: "-", press: []string{"-"}, on: edRoll},
 	{group: "Piano roll", name: "Octave up / down", keys: "pgup pgdn", on: edRoll},
+	{group: "Piano roll", name: "Select a box of notes", keys: "v", press: []string{"v"}, on: edRoll, tags: "selection marquee"},
+	{group: "Piano roll", name: "Select all notes", keys: "ctrl+a", press: []string{"ctrl+a"}, on: edRoll},
+	{group: "Piano roll", name: "Copy notes", keys: "y", press: []string{"y"}, on: edRoll, tags: "yank"},
+	{group: "Piano roll", name: "Paste notes at cursor", keys: "p", press: []string{"p"}, on: edRoll},
+	{group: "Piano roll", name: "Transpose…", keys: ":transpose 12", cmd: "transpose ", on: edRoll, tags: "pitch octave semitone"},
 
 	{group: "Drums", name: "Toggle step", keys: "enter", press: []string{"enter"}, on: edDrums},
 	{group: "Drums", name: "Mute row", keys: "M", press: []string{"M"}, on: edDrums},
@@ -239,6 +244,8 @@ func keyMsg(k string) tea.KeyMsg {
 		return tea.KeyMsg{Type: tea.KeySpace, Runes: []rune{' '}}
 	case "ctrl+s":
 		return tea.KeyMsg{Type: tea.KeyCtrlS}
+	case "ctrl+a":
+		return tea.KeyMsg{Type: tea.KeyCtrlA}
 	}
 	if r, ok := strings.CutPrefix(k, "alt+"); ok {
 		return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(r), Alt: true}

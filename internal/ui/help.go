@@ -34,7 +34,9 @@ var helpArrange = helpSection{"Tracks", [][2]string{
 var helpRoll = helpSection{"Piano roll", [][2]string{
 	{"h j k l", "move cursor"}, {"pgup / pgdn", "octave"}, {"enter", "add / remove note"},
 	{"x", "delete note"}, {", / .", "shorter / longer"}, {"[ / ]", "velocity"},
-	{"H J K L", "move note"}, {"- / =", "grid size"},
+	{"H J K L", "move note (or the selection)"}, {"- / =", "grid size"},
+	{"v", "select a box (esc ends)"}, {"ctrl+a", "select all"}, {"y / p", "copy / paste at cursor"},
+	{":transpose N", "selection or whole pattern"},
 }}
 
 var helpDrums = helpSection{"Drum grid", [][2]string{

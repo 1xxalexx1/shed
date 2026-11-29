@@ -139,7 +139,8 @@ func TestTabComplete(t *testing.T) {
 		tabs int
 		want string
 	}{
-		{"tr", 1, "track "},
+		{"tr", 1, "tra"}, // track, transpose
+		{"trac", 1, "track "},
 		{"track a", 1, "track add "},
 		{"track add w", 1, "track add wave "},
 		{"r", 1, "re"}, // recover, redo: common prefix first

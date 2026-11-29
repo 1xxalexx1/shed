@@ -91,6 +91,8 @@ type Model struct {
 	countLeft int64 // count-in frames left
 	comp      completion
 	pal       palette
+	noteClip  []seq.Note // piano-roll clipboard, ticks from the first note
+	later     tea.Cmd    // a command an editor key wants run (auditions)
 	click     lastClick
 	cmdBuf    string
 	quitArmed bool
@@ -174,7 +176,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if !mm.rec.on && !reflect.DeepEqual(before, mm.proj) && mm.proj == m.proj {
 			mm.hist.push(before)
 		}
-		return mm, nil
+		c := mm.later
+		mm.later = nil
+		return mm, c
 	case tea.KeyMsg:
 		// Fast typing and pastes arrive as one multi-rune key; replay them
 		// one key at a time so every rune gets normal handling.
@@ -344,6 +348,11 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 	case "esc":
+		if m.focus == focusEditor && m.edKind == edRoll && m.roll.sel.on {
+			m.roll.sel = rollSel{}
+			m.status = "Selection off."
+			return m, nil
+		}
 		if m.focus == focusEditor && m.edKind == edMixer && m.mix.mode != mixStrips {
 			m.mix.mode = mixStrips
 			return m, nil
@@ -363,7 +372,9 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	}
 	if m.focus == focusEditor && m.editorKey(ks) {
-		return m, nil
+		c := m.later
+		m.later = nil
+		return m, c
 	}
 	if m.focus == focusArrange && m.arrangeKey(ks) {
 		return m, nil
@@ -546,7 +557,10 @@ func (m Model) footerKeys() []string {
 	case m.focus == focusEditor && m.edKind == edTrackPick:
 		return []string{"j/k", "choose", "enter", "add track", "esc", "cancel"}
 	case m.focus == focusEditor:
-		return []string{"hjkl", "move", "enter", "add/remove note", "x", "delete", ",/.", "length", "[/]", "velocity", "HJKL", "move note", "-/=", "grid", "i", "keyboard", "space", "play", "tab", "tracks"}
+		if m.roll.sel.on {
+			return []string{"hjkl", "stretch box", "HJKL", "move notes", "x", "delete", "y", "copy", "[/]", "velocity", ",/.", "length", ":transpose", "N", "v/esc", "done"}
+		}
+		return []string{"hjkl", "move", "enter", "add/remove note", "x", "delete", ",/.", "length", "[/]", "velocity", "HJKL", "move note", "v", "select", "y/p", "copy/paste", "-/=", "grid", "i", "keyboard", "space", "play", "tab", "tracks"}
 	}
 	return []string{"space", "play", "enter", "edit clip", "N", "new track", "n", "new clip", "I", "instrument", "M", "mixer/fx", "i", "keyboard", "R", "record", "d", "dup", "x", "del", "t", "split", ",/.", "size", "J/K", "move track", "alt+hjkl", "move clip", "o", "loop", "m/s", "mute/solo", ":", "command", "q", "quit"}
 }

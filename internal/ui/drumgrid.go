@@ -73,6 +73,9 @@ func (m *Model) drumKey(k string) bool {
 			p.Notes = append(p.Notes[:i], p.Notes[i+1:]...)
 		} else {
 			p.Notes = append(p.Notes, seq.Note{Tick: int64(d.step) * seq.Sixteenth, Len: seq.Sixteenth, Pitch: inst.PieceInfo[d.row].Note, Vel: d.vel})
+			if !m.playing {
+				m.later = m.audition(d.track, inst.PieceInfo[d.row].Note)
+			}
 		}
 		edited = true
 	case "x", "delete", "backspace":

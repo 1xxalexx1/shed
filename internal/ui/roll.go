@@ -23,6 +23,7 @@ type roll struct {
 	scroll  int64 // first visible tick
 	top     int   // highest visible pitch
 	vel     int   // velocity for new notes
+	sel     rollSel
 }
 
 func (r *roll) pat(p *project.Project) *seq.Pattern { return p.Patterns[r.pattern] }
@@ -146,6 +147,12 @@ func (m *Model) rollKey(k string) bool {
 	if p == nil {
 		return false
 	}
+	if ok, ed := m.selKey(k, p); ok {
+		if ed {
+			m.patternChanged(r.pattern)
+		}
+		return true
+	}
 	edited := false
 	i := noteAt(p, r.cur, r.pitch)
 	switch k {
@@ -175,6 +182,9 @@ func (m *Model) rollKey(k string) bool {
 			p.Notes = append(p.Notes[:i], p.Notes[i+1:]...)
 		} else {
 			p.Notes = append(p.Notes, seq.Note{Tick: r.cur, Len: r.grid, Pitch: r.pitch, Vel: r.vel})
+			if !m.playing {
+				m.later = m.audition(r.track, r.pitch)
+			}
 		}
 		edited = true
 	case "x", "delete", "backspace":
@@ -218,6 +228,9 @@ func (m *Model) rollKey(k string) bool {
 			if np >= 0 && np <= 127 {
 				p.Notes[i].Pitch, r.pitch = np, np
 				edited = true
+				if !m.playing {
+					m.later = m.audition(r.track, np)
+				}
 			}
 		}
 	case "H", "L", "shift+left", "shift+right":
@@ -368,11 +381,17 @@ func (m *Model) rollView(w, h int) string {
 				for _, n := range p.Notes {
 					if n.Pitch == pitch && n.Tick < t+r.grid && n.Tick+n.Len > t {
 						ch, st, empty = velGlyph(n.Vel), noteSt, false
+						if r.inSel(n.Tick, n.Pitch) {
+							st = sSelArea
+						}
 						if n.Tick >= t && n.Tick < t+r.grid {
 							st = st.Bold(true)
 						}
 						break
 					}
+				}
+				if empty && !r.sel.all && r.inSel(t, pitch) {
+					ch, st = "░", sSelArea
 				}
 				if c == headCell && empty {
 					ch, st = "│", sHead

@@ -116,11 +116,41 @@ func (m Model) arrange(h int) string {
 		}
 		rows = append(rows, left+sMuted.Render("│")+strings.Join(cells, ""))
 	}
+	card := quickStart
+	if m.edKind != edNone || h-len(rows) < len(card)+2 || tw < 60 {
+		card = nil
+	}
+	gapTop := len(rows) + 1
 	for len(rows) < h {
-		rows = append(rows, strings.Repeat(" ", listW)+sMuted.Render("│"))
+		line := ""
+		if k := len(rows) - gapTop; k >= 0 && k < len(card) {
+			line = "  " + card[k]
+		}
+		rows = append(rows, strings.Repeat(" ", listW)+sMuted.Render("│")+line)
 	}
 	return strings.Join(rows[:h], "\n")
 }
+
+// quickStart fills the empty space under the tracks until an editor opens.
+var quickStart = func() []string {
+	k := [][2]string{
+		{"space", "play / stop"},
+		{"j k  h l", "pick a track, move the cursor along it"},
+		{"enter", "open the clip under the cursor (piano roll or drum grid)"},
+		{"i", "play notes on your computer keyboard: a s d f g h j k"},
+		{"I", "instrument panel: shape the sound, p for presets"},
+		{"M", "mixer: volume, pan, effects"},
+		{"N", "add a track: synths, drums, sampler, audio"},
+		{"R", "record what you play, after a one-bar count-in"},
+		{"ctrl+p", "every action, searchable"},
+		{"?", "every key"},
+	}
+	out := []string{sAccent.Render("Getting started")}
+	for _, r := range k {
+		out = append(out, sKey.Render(pad(r[0], 10))+sMuted.Render(r[1]))
+	}
+	return out
+}()
 
 func pad(s string, w int) string {
 	if n := lipgloss.Width(s); n < w {

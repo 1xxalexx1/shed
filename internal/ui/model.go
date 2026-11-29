@@ -90,6 +90,7 @@ type Model struct {
 	counting  bool  // count-in running (from the engine)
 	countLeft int64 // count-in frames left
 	comp      completion
+	pal       palette
 	cmdBuf    string
 	quitArmed bool
 	exporting bool
@@ -204,6 +205,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.cmdOn {
 		return m.cmdKey(msg)
+	}
+	if m.pal.on {
+		return m.paletteKey(msg)
+	}
+	if msg.String() == "ctrl+p" {
+		m.help = false
+		return m.openPalette(), nil
 	}
 	armed := m.quitArmed
 	m.quitArmed = false
@@ -461,6 +469,10 @@ func (m Model) View() string {
 		}
 		return sBlurred
 	}
+	if m.pal.on {
+		body := box(true).Width(m.w - 2).Height(bodyH - 2).Render(m.paletteView(m.w-2, bodyH-2))
+		return lipgloss.JoinVertical(lipgloss.Left, top, body, bottom)
+	}
 	if m.help {
 		body := box(true).Width(m.w - 2).Height(bodyH - 2).Render(m.helpView(m.w-2, bodyH-2))
 		return lipgloss.JoinVertical(lipgloss.Left, top, body, bottom)
@@ -501,19 +513,35 @@ func (m Model) topBar() string {
 	return " " + left + strings.Repeat(" ", max(1, gap)) + right + " "
 }
 
-func (m Model) statusBar() string {
-	keys := []string{"space", "play", "enter", "edit", "N", "new track", "n", "new clip", "J/K", "move track", "alt+hjkl", "move clip", "i", "typing", "R", "record", "C", "click", "d", "dup", "x", "del", "t", "split", ",/.", "size", "[/]", "loop", "o", "loop on", "m/s", "mute/solo", ":", "cmd", "q", "quit"}
-	if m.focus == focusEditor && m.edKind == edInst {
-		keys = []string{"j/k", "param", "h/l", "adjust", "H/L", "x10", "p", "presets", "a", "audition", "i", "typing", "tab", "tracks", "^z", "undo"}
-	} else if m.focus == focusEditor && m.edKind == edMixer {
-		keys = []string{"h/l", "strip", "j/k", "row", "[/]", "adjust", "{/}", "more", "enter", "fx", "x", "remove fx", "m/s", "mute/solo", "tab", "tracks"}
-	} else if m.focus == focusEditor && m.edKind == edDrums {
-		keys = []string{"space", "play", "enter", "step", "[/]", "velocity", "{/}", "swing", ",/.", "steps", "M", "row mute", "tab", "tracks", "^s", "save"}
-	} else if m.focus == focusEditor {
-		keys = []string{"space", "play", "enter", "note", "x", "delete", ",/.", "length", "[/]", "velocity", "HJKL", "move", "-/=", "grid", "tab", "tracks", "^s", "save"}
+// footerKeys are the hints for whatever has focus, most useful first.
+func (m Model) footerKeys() []string {
+	switch {
+	case m.pal.on:
+		return []string{"type", "search", "↑/↓", "choose", "enter", "run", "esc", "close"}
+	case m.help:
+		return []string{"?", "close help", "esc", "close help", "^p", "all actions"}
+	case m.typing:
+		return []string{"a-;", "play notes", "z/x", "octave", "c/v", "velocity", "R", "record", "space", "play", "esc", "stop typing"}
+	case m.focus == focusEditor && m.edKind == edInst:
+		return []string{"j/k", "param", "h/l", "adjust", "H/L", "x10", "p", "presets", "a", "audition", "i", "keyboard", ":inst", "swap synth", "tab", "tracks", "^z", "undo"}
+	case m.focus == focusEditor && m.edKind == edMixer:
+		return []string{"h/l", "strip", "j/k", "row", "[/]", "adjust", "{/}", "more", "enter", "add/edit fx", "x", "remove fx", "m/s", "mute/solo", "tab", "tracks"}
+	case m.focus == focusEditor && m.edKind == edDrums:
+		return []string{"hjkl", "move", "enter", "step", "[/]", "velocity", "{/}", "swing", ",/.", "steps", "M", "row mute", "i", "keyboard", "space", "play", "tab", "tracks"}
+	case m.focus == focusEditor && m.edKind == edTrackPick:
+		return []string{"j/k", "choose", "enter", "add track", "esc", "cancel"}
+	case m.focus == focusEditor:
+		return []string{"hjkl", "move", "enter", "add/remove note", "x", "delete", ",/.", "length", "[/]", "velocity", "HJKL", "move note", "-/=", "grid", "i", "keyboard", "space", "play", "tab", "tracks"}
 	}
+	return []string{"space", "play", "enter", "edit clip", "N", "new track", "n", "new clip", "I", "instrument", "M", "mixer/fx", "i", "keyboard", "R", "record", "d", "dup", "x", "del", "t", "split", ",/.", "size", "J/K", "move track", "alt+hjkl", "move clip", "o", "loop", "m/s", "mute/solo", ":", "command", "q", "quit"}
+}
+
+// statusBar is two lines: the status message (or the command prompt), then
+// key hints for whatever has focus.
+func (m Model) statusBar() string {
+	var line string
 	if m.cmdOn {
-		line := " " + sKey.Render(":") + sText.Render(m.cmdBuf) + sAccent.Render("▏")
+		line = " " + sKey.Render(":") + sText.Render(m.cmdBuf) + sAccent.Render("▏")
 		if c := m.comp.cands; len(c) > 1 {
 			var opts []string
 			for i, s := range c {
@@ -526,26 +554,27 @@ func (m Model) statusBar() string {
 				opts = append(opts, s)
 			}
 			line += "   " + strings.Join(opts, " ")
-			line = ansi.Truncate(line, m.w, "…")
+		} else {
+			line += "   " + sMuted.Render("tab completes, enter runs, esc cancels")
 		}
-		return line + strings.Repeat(" ", max(0, m.w-lipgloss.Width(line)))
+	} else {
+		line = " " + sText.Render(m.status)
 	}
-	keys = append([]string{"?", "help"}, keys...)
-	if m.help {
-		keys = []string{"?", "close help", "esc", "close help"}
+	line = pad(ansi.Truncate(line, m.w, "…"), m.w)
+
+	keys := m.footerKeys()
+	if !m.pal.on && !m.help {
+		keys = append([]string{"^p", "all actions", "?", "help"}, keys...)
 	}
-	right := sText.Render(trunc(m.status, m.w/2)) + " "
-	room := m.w - lipgloss.Width(right) - 2
-	left := " "
+	hints := " "
 	for i := 0; i < len(keys); i += 2 {
 		item := sKey.Render(keys[i]) + " " + sMuted.Render(keys[i+1]) + "  "
-		if lipgloss.Width(left)+lipgloss.Width(item) > room {
+		if lipgloss.Width(hints)+lipgloss.Width(item) > m.w {
 			break
 		}
-		left += item
+		hints += item
 	}
-	gap := m.w - lipgloss.Width(left) - lipgloss.Width(right)
-	return left + strings.Repeat(" ", max(1, gap)) + right
+	return line + "\n" + pad(hints, m.w)
 }
 
 // meter draws a peak meter of width cells using block glyphs.

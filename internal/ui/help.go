@@ -17,7 +17,7 @@ var helpGlobal = helpSection{"Anywhere", [][2]string{
 	{"o", "loop on/off"}, {"tab", "switch pane"}, {"esc", "back / close"},
 	{"i", "musical typing (esc stops)"}, {"R", "record (count-in, then play)"},
 	{"C", "metronome click"}, {"ctrl+z / ctrl+y", "undo / redo"},
-	{"ctrl+s", "save"}, {":", "command line"}, {"?", "this help"}, {"q", "quit"},
+	{"ctrl+s", "save"}, {":", "command line"}, {"ctrl+p", "all actions, searchable"}, {"?", "this help"}, {"q", "quit"},
 }}
 
 var helpArrange = helpSection{"Tracks", [][2]string{
@@ -54,7 +54,7 @@ var helpInst = helpSection{"Instrument", [][2]string{
 	{"p", "presets"}, {"a", "audition"},
 }}
 
-var helpTyping = helpSection{"Musical typing (K)", [][2]string{
+var helpTyping = helpSection{"Musical typing (i)", [][2]string{
 	{"a w s e d f t g y h u j k", "one octave, C to C"},
 	{"o l p ;", "up to E"}, {"z / x", "octave down / up"}, {"c / v", "velocity"},
 	{"(drums) a s d f g h j", "kick snare clap hat ohat toms"}, {"esc", "stop typing"},

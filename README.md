@@ -75,6 +75,10 @@ the shell.
 - **Undo/redo** (200 steps), **autosave** with recovery, vim-style `:`
   commands with tab completion (including file paths), and `?` help for
   whatever pane you're in.
+- **Lost? Press `ctrl+p`.** Every action is listed there and searchable
+  ("reverb", "tempo", "record"); enter runs it, and the key on the right
+  is the shortcut for next time. The bottom line always shows the keys for
+  the pane you're in.
 - **Export** the mix or per-track stems to WAV, from the app or headless
   (`shed render`), which works fine over SSH.
 - **Project files are plain TOML**, one note per line, so songs diff nicely

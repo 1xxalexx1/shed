@@ -74,3 +74,12 @@ func (p *Project) validateMarkers() error {
 	}
 	return nil
 }
+
+func (p *Project) markerAt(tick int64) (Marker, bool) {
+	for _, mk := range p.Markers {
+		if mk.Tick == tick {
+			return mk, true
+		}
+	}
+	return Marker{}, false
+}

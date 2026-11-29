@@ -14,6 +14,9 @@ const drumChannel = 9 // MIDI channel 10
 // as a MIDI file, one MIDI track per shed track. Audio tracks are skipped.
 func (p *Project) MIDI() *smf.File {
 	f := &smf.File{PPQ: seq.PPQ, BPM: p.BPM, Beats: p.TimeSig[0]}
+	for _, mk := range p.Markers {
+		f.Markers = append(f.Markers, smf.Marker{Tick: mk.Tick, Name: mk.Name})
+	}
 	melodic := 0
 	for i, t := range p.Tracks {
 		if t.Type == "audio" {
@@ -94,6 +97,12 @@ func (p *Project) ImportMIDI(f *smf.File, base string) ([]string, error) {
 	}
 	if len(added) == 0 {
 		return nil, fmt.Errorf("the MIDI file has no notes")
+	}
+	for _, mk := range f.Markers { // keep the file's markers where shed has none
+		tick := mk.Tick * seq.PPQ / int64(f.PPQ)
+		if _, taken := p.markerAt(tick); !taken {
+			p.SetMarker(tick, trunc(strings.TrimSpace(mk.Name), maxMarkerName))
+		}
 	}
 	return added, nil
 }

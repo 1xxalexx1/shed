@@ -172,13 +172,19 @@ func TestSongSettingCommands(t *testing.T) {
 func TestMIDIExportImport(t *testing.T) {
 	m := testModel(t, 120, 36)
 	path := filepath.Join(t.TempDir(), "song.mid")
+	m.acur = 3840
+	m, _ = typeCmd(m, "mark verse")
 	m, _ = typeCmd(m, "export midi "+path)
+	m.proj.Markers = nil
 	if _, err := os.Stat(path); err != nil {
 		t.Fatalf("%v (%s)", err, m.status)
 	}
 	m, _ = typeCmd(m, "import "+path)
 	if len(m.proj.Tracks) != 6 || len(m.song.Tracks) != 6 {
 		t.Fatalf("tracks %d (%s)", len(m.proj.Tracks), m.status)
+	}
+	if len(m.proj.Markers) != 1 || m.proj.Markers[0].Name != "verse" {
+		t.Fatalf("markers %+v", m.proj.Markers)
 	}
 	if m.proj.Tracks[3].Inst != "kit" || m.proj.Tracks[4].Inst != "pluck" {
 		t.Fatalf("kinds %s %s", m.proj.Tracks[3].Inst, m.proj.Tracks[4].Inst)

@@ -28,10 +28,17 @@ type Track struct {
 
 // File is a whole MIDI file.
 type File struct {
-	PPQ    int     // ticks per quarter note
-	BPM    float64 // first tempo in the file (120 if none)
-	Beats  int     // beats per bar from the first time signature (4 if none)
-	Tracks []Track
+	PPQ     int     // ticks per quarter note
+	BPM     float64 // first tempo in the file (120 if none)
+	Beats   int     // beats per bar from the first time signature (4 if none)
+	Tracks  []Track
+	Markers []Marker // marker meta events, from any track
+}
+
+// Marker is a named point in the file.
+type Marker struct {
+	Tick int64
+	Name string
 }
 
 // ---- writing --------------------------------------------------------------
@@ -96,10 +103,14 @@ func (f *File) Encode() []byte {
 	if beats <= 0 {
 		beats = 4
 	}
-	out.Write(trackChunk([]ev{
+	tempo := []ev{
 		{0, false, meta(0x51, []byte{byte(us >> 16), byte(us >> 8), byte(us)})},
 		{0, false, meta(0x58, []byte{byte(beats), 2, 24, 8})},
-	}))
+	}
+	for _, mk := range f.Markers {
+		tempo = append(tempo, ev{mk.Tick, false, meta(0x06, []byte(mk.Name))})
+	}
+	out.Write(trackChunk(tempo))
 	for _, t := range f.Tracks {
 		evs := []ev{{0, false, meta(0x03, []byte(t.Name))}}
 		for _, n := range t.Notes {
@@ -246,6 +257,8 @@ func (f *File) decodeTrack(data []byte) ([]Track, error) {
 				if us > 0 {
 					f.BPM = 60e6 / float64(us)
 				}
+			case typ == 0x06 && n > 0:
+				f.Markers = append(f.Markers, Marker{Tick: tick, Name: string(buf)})
 			case typ == 0x58 && n >= 2 && f.Beats == 0:
 				f.Beats = int(buf[0])
 			}

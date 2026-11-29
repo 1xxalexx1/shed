@@ -5,7 +5,7 @@ import (
 )
 
 func TestRoundTrip(t *testing.T) {
-	in := &File{PPQ: 960, BPM: 93, Beats: 3, Tracks: []Track{
+	in := &File{PPQ: 960, BPM: 93, Beats: 3, Markers: []Marker{{0, "intro"}, {2880, "drop"}}, Tracks: []Track{
 		{Name: "Bass", Notes: []Note{{0, 480, 45, 100, 0}, {480, 480, 48, 90, 0}, {480, 960, 52, 80, 0}}},
 		{Name: "Drums", Notes: []Note{{0, 120, 36, 120, 9}, {960, 120, 38, 110, 9}}},
 	}}
@@ -13,7 +13,7 @@ func TestRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out.PPQ != 960 || int(out.BPM+0.5) != 93 || out.Beats != 3 || len(out.Tracks) != 2 {
+	if out.PPQ != 960 || int(out.BPM+0.5) != 93 || out.Beats != 3 || len(out.Tracks) != 2 || len(out.Markers) != 2 || out.Markers[1] != in.Markers[1] {
 		t.Fatalf("%+v", out)
 	}
 	for i := range in.Tracks {

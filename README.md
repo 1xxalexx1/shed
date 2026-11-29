@@ -274,3 +274,9 @@ RandomKeys` mashes the UI for longer.
 
 Song files are data: shed refuses sample paths outside the project folder,
 so opening a `.shed` from someone else can't read or write files elsewhere.
+
+## License
+
+[MIT](LICENSE). Audio I/O is [miniaudio](https://miniaud.io) (public domain
+or MIT-0) through [malgo](https://github.com/gen2brain/malgo); the TUI is
+[Bubble Tea](https://github.com/charmbracelet/bubbletea) and friends (MIT).

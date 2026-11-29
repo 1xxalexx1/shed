@@ -233,3 +233,14 @@ func TestLinkedClipHeaderFits(t *testing.T) {
 		}
 	}
 }
+
+func TestInstPanelOpensFromTheEditor(t *testing.T) {
+	m := press(testModel(t, 140, 40), "j", "enter") // piano roll focused
+	if m.focus != focusEditor || m.edKind != edRoll {
+		t.Fatalf("setup: focus %v kind %v", m.focus, m.edKind)
+	}
+	m = press(m, "I")
+	if m.edKind != edInst {
+		t.Fatalf("I from the roll gave %v (%s)", m.edKind, m.status)
+	}
+}

@@ -381,10 +381,9 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 	case "I":
-		if m.focus == focusArrange {
-			m.openInstPanel()
-			return m, nil
-		}
+		// No editor uses I, so it opens the panel from anywhere.
+		m.openInstPanel()
+		return m, nil
 	case "N":
 		if m.focus == focusArrange {
 			m.openTrackPick()

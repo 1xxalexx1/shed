@@ -248,6 +248,6 @@ func cmdOpen(dir string) error {
 	if note != "" {
 		m = m.WithStatus(note)
 	}
-	_, err = tea.NewProgram(m, tea.WithAltScreen()).Run()
+	_, err = tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion()).Run()
 	return err
 }

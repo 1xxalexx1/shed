@@ -91,6 +91,7 @@ type Model struct {
 	countLeft int64 // count-in frames left
 	comp      completion
 	pal       palette
+	click     lastClick
 	cmdBuf    string
 	quitArmed bool
 	exporting bool
@@ -164,6 +165,16 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		} else {
 			m.status = fmt.Sprintf("Exported %s (%.1f s).", msg.path, msg.secs)
 		}
+	case tea.MouseMsg:
+		if msg.Action == tea.MouseActionMotion {
+			return m.mouse(msg), nil // drags belong to the press's undo step
+		}
+		before := m.proj.Clone()
+		mm := m.mouse(msg)
+		if !mm.rec.on && !reflect.DeepEqual(before, mm.proj) && mm.proj == m.proj {
+			mm.hist.push(before)
+		}
+		return mm, nil
 	case tea.KeyMsg:
 		// Fast typing and pastes arrive as one multi-rune key; replay them
 		// one key at a time so every rune gets normal handling.

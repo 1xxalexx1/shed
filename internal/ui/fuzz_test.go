@@ -2,10 +2,10 @@ package ui
 
 import (
 	"fmt"
-	"os"
-	"strconv"
-	"runtime/debug"
 	"math/rand"
+	"os"
+	"runtime/debug"
+	"strconv"
 	"strings"
 	"testing"
 

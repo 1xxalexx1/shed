@@ -3,6 +3,7 @@ package ui
 
 import (
 	"fmt"
+	"math/rand"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -101,6 +102,7 @@ type Model struct {
 	noteClip   []seq.Note // piano-roll clipboard, ticks from the first note
 	rowClip    []seq.Note // drum-grid row clipboard
 	rowClipOK  bool
+	rng        *rand.Rand    // :humanize; nil means seeded from the clock
 	clipBoard  *project.Clip // tracks-pane clipboard
 	clipKind   string        // kindOf the track it came from
 	later      tea.Cmd       // a command an editor key wants run (auditions)

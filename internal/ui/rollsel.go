@@ -2,7 +2,11 @@ package ui
 
 import (
 	"fmt"
+	"math"
+	"math/rand"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/1xxalexx1/shed/internal/seq"
 )
@@ -200,20 +204,11 @@ func (m *Model) transpose(arg string) {
 		m.status = "Open a clip in the piano roll first (enter on a clip)."
 		return
 	}
-	r := &m.roll
-	p := r.pat(m.proj)
+	p, ts, what := m.editTargets()
 	if p == nil {
 		return
 	}
-	ts := r.targets(p)
-	what := "selected"
-	if !r.sel.on {
-		ts = ts[:0]
-		for i := range p.Notes {
-			ts = append(ts, i)
-		}
-		what = "all"
-	}
+	r := &m.roll
 	for _, i := range ts {
 		if q := p.Notes[i].Pitch + n; q < 0 || q > 127 {
 			m.status = "That would push notes off the keyboard."
@@ -229,4 +224,101 @@ func (m *Model) transpose(arg string) {
 	}
 	m.patternChanged(r.pattern)
 	m.status = fmt.Sprintf("Transposed %s %d notes by %+d.", what, len(ts), n)
+}
+
+// editTargets is the open roll pattern and the notes a command acts on:
+// the selection, or every note when nothing is selected.
+func (m *Model) editTargets() (*seq.Pattern, []int, string) {
+	if m.edKind != edRoll {
+		m.status = "Open a clip in the piano roll first (enter on a clip)."
+		return nil, nil, ""
+	}
+	r := &m.roll
+	p := r.pat(m.proj)
+	if p == nil {
+		return nil, nil, ""
+	}
+	if r.sel.on {
+		return p, r.targets(p), "selected"
+	}
+	ts := make([]int, len(p.Notes))
+	for i := range ts {
+		ts[i] = i
+	}
+	return p, ts, "all"
+}
+
+// snap is :snap [STRENGTH%]: pull note starts toward the roll grid.
+func (m *Model) snap(f []string) {
+	strength := 1.0
+	if len(f) > 1 {
+		v, err := strconv.Atoi(strings.TrimSuffix(f[1], "%"))
+		if err != nil || v < 1 || v > 100 {
+			m.status = "Usage: :snap [PERCENT]  (100 = right on the grid, 50 = halfway)"
+			return
+		}
+		strength = float64(v) / 100
+	}
+	p, ts, what := m.editTargets()
+	if p == nil {
+		return
+	}
+	g := m.roll.grid
+	moved := 0
+	for _, i := range ts {
+		n := &p.Notes[i]
+		q := (n.Tick + g/2) / g * g
+		if q >= p.Len {
+			q = (p.Len - 1) / g * g
+		}
+		t := n.Tick + int64(math.Round(float64(q-n.Tick)*strength))
+		if t != n.Tick {
+			end := n.Tick + n.Len
+			n.Tick = t
+			n.Len = max(1, min(end, p.Len)-t)
+			moved++
+		}
+	}
+	if moved > 0 {
+		m.patternChanged(m.roll.pattern)
+	}
+	m.status = fmt.Sprintf("Snapped %d of %s %d notes to the %s grid.", moved, what, len(ts), fmt.Sprintf("1/%d", seq.PPQ*4/g))
+}
+
+// humanize is :humanize [AMOUNT%]: random velocity and timing nudges.
+func (m *Model) humanize(f []string) {
+	amt := 0.3
+	if len(f) > 1 {
+		v, err := strconv.Atoi(strings.TrimSuffix(f[1], "%"))
+		if err != nil || v < 1 || v > 100 {
+			m.status = "Usage: :humanize [PERCENT]  (30 is subtle, 100 is sloppy)"
+			return
+		}
+		amt = float64(v) / 100
+	}
+	p, ts, what := m.editTargets()
+	if p == nil {
+		return
+	}
+	rng := m.rng
+	if rng == nil {
+		rng = rand.New(rand.NewSource(time.Now().UnixNano()))
+	}
+	maxT := int64(amt * float64(seq.Sixteenth) / 4) // up to a 1/64 at 100%
+	maxV := int(amt * 24)
+	for _, i := range ts {
+		n := &p.Notes[i]
+		if maxT > 0 {
+			t := min(p.Len-1, max(0, n.Tick+rng.Int63n(2*maxT+1)-maxT))
+			end := min(n.Tick+n.Len, p.Len)
+			n.Tick, n.Len = t, max(1, end-t)
+		}
+		if maxV > 0 {
+			n.Vel = min(127, max(1, n.Vel+rng.Intn(2*maxV+1)-maxV))
+		}
+	}
+	if len(ts) > 0 {
+		m.patternChanged(m.roll.pattern)
+	}
+	m.status = fmt.Sprintf("Humanized %s %d notes (%d%%). ctrl+z undoes it.", what, len(ts), int(amt*100+0.5))
 }

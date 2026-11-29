@@ -154,7 +154,7 @@ Inside the app: `:w [name]`, `:q`, `:wq`, `:bpm 96`, `:loop 1 5`,
 `:track rm`, `:track rename NAME`, `:inst pluck|pad|fm|wave`, `:sample FILE.wav`,
 `:undo`, `:redo`, `:recover`, `:metro on|off`, `:countin BARS`,
 `:quantize off|1/4|1/8|1/16|1/32`, `:transpose N`, `:sig 3`, `:key A min`,
-`:name TITLE`, `:theme NAME`, `:export midi`, `:import FILE.mid`.
+`:name TITLE`, `:theme NAME`, `:export midi`, `:import FILE.mid`, `:snap [%]` and `:humanize [%]` (piano roll, selection or whole pattern).
 
 ## Settings
 

@@ -172,6 +172,10 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 		m.setInstrument(f[1])
 	case "midi":
 		m.midiStatus()
+	case "snap":
+		m.snap(f)
+	case "humanize", "hum":
+		m.humanize(f)
 	case "transpose", "tr":
 		if len(f) != 2 {
 			m.status = "Usage: :transpose N  (semitones; the selection, or the whole open pattern)"

@@ -1,9 +1,13 @@
 package ui
 
 import (
+	"math/rand"
+	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/1xxalexx1/shed/internal/seq"
 )
 
 func TestRollSelectMoveCopyPaste(t *testing.T) {
@@ -61,5 +65,41 @@ func TestRollSelectMoveCopyPaste(t *testing.T) {
 	m = press(m, "x")
 	if n := len(m.proj.Patterns[m.roll.pattern].Notes); n != 0 {
 		t.Fatalf("delete selection left %d", n)
+	}
+}
+
+func TestSnapAndHumanize(t *testing.T) {
+	m := press(testModel(t, 120, 36), "j", "enter")
+	p := m.proj.Patterns[m.roll.pattern]
+	g := m.roll.grid
+	p.Notes = []seq.Note{{Tick: g + 7, Len: g, Pitch: 45, Vel: 100}, {Tick: 3*g - 9, Len: g, Pitch: 48, Vel: 100}}
+	m, _ = typeCmd(m, "snap 50")
+	if p.Notes[0].Tick != g+3 && p.Notes[0].Tick != g+4 {
+		t.Fatalf("half snap %d (%s)", p.Notes[0].Tick, m.status)
+	}
+	m, _ = typeCmd(m, "snap")
+	if p.Notes[0].Tick != g || p.Notes[1].Tick != 3*g {
+		t.Fatalf("snap %+v (%s)", p.Notes, m.status)
+	}
+	if p.Notes[0].Tick+p.Notes[0].Len != g+7+g {
+		t.Fatalf("snap moved the note end: %+v", p.Notes[0])
+	}
+	m.rng = rand.New(rand.NewSource(1))
+	m, _ = typeCmd(m, "humanize 100")
+	changed := false
+	for _, n := range p.Notes {
+		if n.Vel != 100 || n.Tick%g != 0 {
+			changed = true
+		}
+		if n.Tick < 0 || n.Tick >= p.Len || n.Vel < 1 || n.Vel > 127 || n.Len < 1 {
+			t.Fatalf("bad note %+v", n)
+		}
+	}
+	if !changed || m.proj.Validate() != nil {
+		t.Fatalf("humanize did nothing: %+v (%s)", p.Notes, m.status)
+	}
+	m, _ = typeCmd(m, "snap 0")
+	if !strings.Contains(m.status, "Usage") {
+		t.Fatal(m.status)
 	}
 }

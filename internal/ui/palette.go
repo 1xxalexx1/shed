@@ -87,6 +87,8 @@ var actions = []action{
 	{group: "Piano roll", name: "Copy notes", keys: "y", press: []string{"y"}, on: edRoll, tags: "yank"},
 	{group: "Piano roll", name: "Paste notes at cursor", keys: "p", press: []string{"p"}, on: edRoll},
 	{group: "Piano roll", name: "Transpose…", keys: ":transpose 12", cmd: "transpose ", on: edRoll, tags: "pitch octave semitone"},
+	{group: "Piano roll", name: "Snap notes to the grid", keys: ":snap", cmd: "snap", on: edRoll, tags: "quantize timing tighten"},
+	{group: "Piano roll", name: "Humanize notes", keys: ":humanize", cmd: "humanize", on: edRoll, tags: "random loose groove velocity"},
 
 	{group: "Drums", name: "Toggle step", keys: "enter", press: []string{"enter"}, on: edDrums},
 	{group: "Drums", name: "Mute row", keys: "M", press: []string{"M"}, on: edDrums},

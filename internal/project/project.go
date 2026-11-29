@@ -34,6 +34,7 @@ type Project struct {
 	MasterDB      float64  `toml:"master_db"`
 	MasterEffects []Effect `toml:"master_effects,omitempty"`
 	Loop          Loop     `toml:"loop"`
+	Markers       []Marker `toml:"markers,omitempty"`
 	Tracks        []Track  `toml:"tracks"`
 
 	// Patterns are stored one per file under patterns/, keyed by name.
@@ -161,6 +162,9 @@ func (p *Project) Validate() error {
 	}
 	if p.TimeSig[0] < 1 || p.TimeSig[0] > 32 || p.TimeSig[1] != 4 {
 		return fmt.Errorf("time signature %d/%d not supported (n/4 only for now)", p.TimeSig[0], p.TimeSig[1])
+	}
+	if err := p.validateMarkers(); err != nil {
+		return err
 	}
 	if err := validateEffects("master", p.MasterEffects); err != nil {
 		return err
@@ -297,6 +301,8 @@ func Load(dir string) (*Project, error) {
 			p.Tracks[i].Wave.normalize()
 		}
 	}
+	// Hand-written markers may come in any order.
+	sort.SliceStable(p.Markers, func(i, j int) bool { return p.Markers[i].Tick < p.Markers[j].Tick })
 	return p, p.Validate()
 }
 

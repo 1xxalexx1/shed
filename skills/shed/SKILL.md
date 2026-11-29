@@ -104,6 +104,9 @@ pattern = "bass"          # file patterns/bass.toml
   `points = [{ tick = 0, value = -24.0 }, { tick = 15360, value = 0.0 }]`.
   Points are linear in between and must have increasing ticks. Use them for
   fade-ins, swells and builds.
+- Markers name sections on the ruler: `[[markers]]` with `tick` (song ticks)
+  and `name` (1-24 characters), e.g. intro, verse, drop. Add them for any
+  song with sections.
 - Clips on one track must not overlap; `shed check` warns if they do.
 - Every pattern name in a clip needs a matching `patterns/NAME.toml` whose
   `name` equals the file name (`[A-Za-z0-9_-]`).

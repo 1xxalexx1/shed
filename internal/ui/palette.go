@@ -22,6 +22,9 @@ type action struct {
 }
 
 var actions = []action{
+	{group: "Play", name: "Add a marker at the cursor…", keys: ":mark NAME", cmd: "mark ", tags: "section label verse chorus drop"},
+	{group: "Play", name: "Next / previous marker", keys: ") (", tags: "jump section"},
+	{group: "Play", name: "Remove the marker at the cursor", keys: ":mark rm", cmd: "mark rm", tags: "section delete"},
 	{group: "Play", name: "Play / stop", keys: "space", press: []string{" "}},
 	{group: "Play", name: "Back to start", keys: "0", press: []string{"0"}},
 	{group: "Play", name: "Play from cursor", keys: "g", press: []string{"g"}},

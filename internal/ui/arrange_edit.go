@@ -73,6 +73,19 @@ func (m *Model) arrangeKey(k string) bool {
 		m.acur = max(0, m.acur-m.zoom)
 	case "right", "l":
 		m.acur += m.zoom
+	case "(", ")":
+		dir := 1
+		if k == "(" {
+			dir = -1
+		}
+		if mk, ok := m.proj.NextMarker(m.acur, dir); ok {
+			m.acur = mk.Tick
+			m.status = "Marker: " + mk.Name + ". g plays from here."
+		} else if len(m.proj.Markers) == 0 {
+			m.status = "No markers yet: :mark NAME puts one at the cursor."
+		} else {
+			m.status = "No more markers that way."
+		}
 	case "b":
 		m.acur = max(0, (m.acur-1)/m.bar()*m.bar())
 	case "w":
@@ -457,4 +470,29 @@ func (m *Model) trackCommand(args []string) {
 	default:
 		m.status = "Unknown :track command. Use add, rm, or rename."
 	}
+}
+
+// markCommand is :mark NAME (at the arrange cursor) and :mark rm.
+func (m *Model) markCommand(f []string) {
+	at := m.acur
+	if len(f) < 2 {
+		m.status = "Usage: :mark NAME puts a marker at the cursor, :mark rm removes it. ( and ) jump between markers."
+		return
+	}
+	if f[1] == "rm" && len(f) == 2 {
+		if m.proj.DeleteMarker(at) {
+			m.dirty = true
+			m.status = "Marker removed."
+		} else {
+			m.status = "No marker at the cursor: ( and ) jump to one."
+		}
+		return
+	}
+	name := strings.Join(f[1:], " ")
+	if err := m.proj.SetMarker(at, name); err != nil {
+		m.status = err.Error()
+		return
+	}
+	m.dirty = true
+	m.status = fmt.Sprintf("Marker %q at %s.", name, seq.TickToPos(at, m.proj.TimeSig[0]))
 }

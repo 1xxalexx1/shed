@@ -172,6 +172,8 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 		m.setInstrument(f[1])
 	case "midi":
 		m.midiStatus()
+	case "mark", "marker":
+		m.markCommand(f)
 	case "snap":
 		m.snap(f)
 	case "humanize", "hum":

@@ -29,6 +29,7 @@ var helpArrange = helpSection{"Tracks", [][2]string{
 	{"t", "split clip"}, {", / .", "shorter / longer"}, {"< / >", "move clip (no alt)"},
 	{"u", "make clip unique"}, {"y / p", "copy / paste clip at cursor"}, {"[ / ]", "loop start / end"},
 	{"A", "automation lane: volume, pan"}, {"M", "mixer"}, {"I", "instrument"},
+	{"( / )", "previous / next marker"}, {":mark NAME | rm", "marker at the cursor"},
 }}
 
 var helpRoll = helpSection{"Piano roll", [][2]string{

@@ -10,6 +10,14 @@ enabled = true
 start = 0
 end = 30720 # 8 bars of 3840 ticks
 
+# Markers name sections on the ruler (song ticks).
+[[markers]]
+tick = 0
+name = "intro"
+[[markers]]
+tick = 15360 # bar 5, where the lead comes in
+name = "lead"
+
 [[tracks]]
 name = "Drums"
 instrument = "kit"

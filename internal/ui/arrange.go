@@ -44,14 +44,30 @@ func (m Model) arrange(h int) string {
 		}
 		c++
 	}
-	// The loop region shows on the ruler while the loop is on.
+	// Markers write their names over the ruler.
 	rr := []rune(trunc(ruler.String(), tw))
+	isMark := make([]bool, len(rr))
+	for _, mk := range m.proj.Markers {
+		c := int((mk.Tick - m.scroll) / m.zoom)
+		if mk.Tick < m.scroll || c >= len(rr) {
+			continue
+		}
+		for j, ch := range []rune("▼" + mk.Name) {
+			if c+j >= len(rr) {
+				break
+			}
+			rr[c+j], isMark[c+j] = ch, true
+		}
+	}
+	// The loop region shows on the ruler while the loop is on.
 	var rb strings.Builder
 	lp := m.proj.Loop
 	for c, ch := range rr {
 		t := m.scroll + int64(c)*m.zoom
 		st := sMuted
-		if lp.Enabled && t >= lp.Start && t < lp.End {
+		if isMark[c] {
+			st = sAccent
+		} else if lp.Enabled && t >= lp.Start && t < lp.End {
 			st = sLoop
 			if ch == ' ' {
 				ch = '─'

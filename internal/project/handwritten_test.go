@@ -150,3 +150,26 @@ amount = 0.5
 		t.Fatalf("mod %+v", w.Mod)
 	}
 }
+
+func TestMarkersInFile(t *testing.T) {
+	dir := writeProject(t, `format_version = 1
+name = "m"
+[[markers]]
+tick = 7680
+name = "drop"
+[[markers]]
+tick = 0
+name = "intro"
+`, nil)
+	p, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Markers) != 2 || p.Markers[0].Name != "intro" {
+		t.Fatalf("%+v", p.Markers)
+	}
+	bad := writeProject(t, "format_version = 1\nname = \"m\"\n[[markers]]\ntick = -1\nname = \"x\"\n", nil)
+	if _, err := Load(bad); err == nil || !strings.Contains(err.Error(), "marker") {
+		t.Fatalf("err %v", err)
+	}
+}

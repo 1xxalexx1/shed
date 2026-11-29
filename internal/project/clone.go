@@ -6,6 +6,7 @@ import "github.com/1xxalexx1/shed/internal/seq"
 func (p *Project) Clone() *Project {
 	q := *p
 	q.MasterEffects = cloneEffects(p.MasterEffects)
+	q.Markers = append([]Marker(nil), p.Markers...)
 	q.Tracks = make([]Track, len(p.Tracks))
 	for i, t := range p.Tracks {
 		t.Clips = append([]Clip(nil), t.Clips...)

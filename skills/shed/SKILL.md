@@ -96,9 +96,9 @@ pattern = "bass"          # file patterns/bass.toml
 - `type` is inferred from `instrument`, and every instrument key you leave
   out takes the preset's value (or the default). Start from a preset and
   change a few keys rather than writing whole blocks.
-- Wavetable (`wave`) arrays `osc`, `env`, `lfo` and `mod` replace the whole
-  array when given. To change one oscillator, give both entries. Single
-  keys such as `cutoff`, `filter` and `glide` merge normally.
+- Wavetable (`wave`) arrays `osc` (2), `env` (3), `lfo` (2) and `mod` (8)
+  merge by position: the first `[[tracks.wave.osc]]` changes oscillator 1,
+  the second oscillator 2, and each entry only changes the keys it gives.
 - Automation: `[[tracks.automation]]` with `param = "volume"` (dB added to
   the track's `volume_db`, -48..6) or `"pan"` (-1..1, replaces `pan`) and
   `points = [{ tick = 0, value = -24.0 }, { tick = 15360, value = 0.0 }]`.

@@ -1,6 +1,8 @@
 package project
 
 import (
+	"github.com/BurntSushi/toml"
+
 	"fmt"
 	"math"
 
@@ -365,4 +367,64 @@ func wavePresets() []Preset {
 			p.Gain = 0.8
 		}),
 	}
+}
+
+func (w *Wave) clone() *Wave {
+	c := *w
+	c.Osc = append([]WaveOsc(nil), w.Osc...)
+	c.Env = append([]WaveEnv(nil), w.Env...)
+	c.LFO = append([]WaveLFO(nil), w.LFO...)
+	c.Mod = append([]WaveMod(nil), w.Mod...)
+	return &c
+}
+
+// overlayWaveArrays redoes the wave synth's osc/env/lfo/mod arrays so each
+// entry in the file changes only the keys it gives, on top of the default
+// (or preset) entry at the same position. Without this an entry like
+// [[tracks.wave.osc]] table = "vowel" would zero every other key.
+func overlayWaveArrays(md toml.MetaData, prim toml.Primitive, def, w *Wave) error {
+	var raw struct {
+		Wave struct {
+			Osc []toml.Primitive `toml:"osc"`
+			Env []toml.Primitive `toml:"env"`
+			LFO []toml.Primitive `toml:"lfo"`
+			Mod []toml.Primitive `toml:"mod"`
+		} `toml:"wave"`
+	}
+	if err := md.PrimitiveDecode(prim, &raw); err != nil {
+		return err
+	}
+	var err error
+	if raw.Wave.Osc != nil {
+		w.Osc, err = overlay(md, raw.Wave.Osc, def.Osc)
+	}
+	if err == nil && raw.Wave.Env != nil {
+		w.Env, err = overlay(md, raw.Wave.Env, def.Env)
+	}
+	if err == nil && raw.Wave.LFO != nil {
+		w.LFO, err = overlay(md, raw.Wave.LFO, def.LFO)
+	}
+	if err == nil && raw.Wave.Mod != nil {
+		w.Mod, err = overlay(md, raw.Wave.Mod, def.Mod)
+	}
+	return err
+}
+
+func overlay[T any](md toml.MetaData, given []toml.Primitive, def []T) ([]T, error) {
+	out := append([]T(nil), def...)
+	for i, p := range given {
+		var e T
+		if i < len(out) {
+			e = out[i]
+		}
+		if err := md.PrimitiveDecode(p, &e); err != nil {
+			return nil, err
+		}
+		if i < len(out) {
+			out[i] = e
+		} else {
+			out = append(out, e)
+		}
+	}
+	return out, nil
 }

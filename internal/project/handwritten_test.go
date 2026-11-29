@@ -117,3 +117,36 @@ pattern = "a"
 		}
 	}
 }
+
+func TestWaveArraysOverlayByPosition(t *testing.T) {
+	dir := writeProject(t, `format_version = 1
+name = "w"
+[[tracks]]
+name = "Lead"
+instrument = "wave"
+preset = "Supersaw"
+[[tracks.wave.osc]]
+table = "vowel"
+[[tracks.wave.mod]]
+source = "lfo2"
+dest = "pan"
+amount = 0.5
+`, nil)
+	p, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := p.Tracks[0].Wave
+	ref, _ := NewTrack("wave", "x")
+	ref.applyPreset("Supersaw")
+	sw := ref.Wave
+	if w.Osc[0].Table != "vowel" || w.Osc[0].Unison != sw.Osc[0].Unison || w.Osc[0].Level != sw.Osc[0].Level {
+		t.Fatalf("osc 1 %+v, preset %+v", w.Osc[0], sw.Osc[0])
+	}
+	if w.Osc[1] != sw.Osc[1] || len(w.Env) != 3 || w.Env[0] != sw.Env[0] {
+		t.Fatalf("untouched entries changed: %+v", w)
+	}
+	if w.Mod[0].Source != "lfo2" || w.Mod[0].Dest != "pan" || len(w.Mod) != 8 || w.Mod[1] != sw.Mod[1] {
+		t.Fatalf("mod %+v", w.Mod)
+	}
+}

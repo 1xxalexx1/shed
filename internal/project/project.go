@@ -260,10 +260,19 @@ func Load(dir string) (*Project, error) {
 			}
 		}
 		canon := t.Preset
+		var defWave *Wave
+		if t.Wave != nil {
+			defWave = t.Wave.clone()
+		}
 		if err := md.PrimitiveDecode(prim, &t); err != nil {
 			return nil, fmt.Errorf("project.toml: track %d: %w", i+1, err)
 		}
 		t.Preset = canon
+		if defWave != nil && t.Wave != nil {
+			if err := overlayWaveArrays(md, prim, defWave, t.Wave); err != nil {
+				return nil, fmt.Errorf("project.toml: track %d %q: %w", i+1, head.Name, err)
+			}
+		}
 		if err := t.inferKind(); err != nil { // the overlay may have set an empty type
 			return nil, fmt.Errorf("project.toml: track %d %q: %w", i+1, head.Name, err)
 		}

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/1xxalexx1/shed/internal/engine"
 	"github.com/1xxalexx1/shed/internal/project"
@@ -307,7 +308,7 @@ func (m *Model) rollView(w, h int) string {
 	if i := noteAt(p, r.cur, r.pitch); i >= 0 {
 		info += fmt.Sprintf("  vel %d", p.Notes[i].Vel)
 	}
-	header := sTitle.Render("EDITOR") + sMuted.Render(": Piano roll — ") + noteSt.Render(tname+" / "+r.pattern) + "  " + sMuted.Render(info)
+	header := sTitle.Render("EDITOR") + sMuted.Render(": Piano roll — ") + noteSt.Render(tname+" / "+r.pattern) + "  " + sMuted.Render(info) + m.linkedNote(r.pattern)
 
 	// Playhead inside this pattern, if a clip using it is under the playhead.
 	headCell := -1
@@ -347,7 +348,7 @@ func (m *Model) rollView(w, h int) string {
 		}
 		c++
 	}
-	lines := []string{pad(header, w), strings.Repeat(" ", gutterW) + sMuted.Render("│"+ruler.String())}
+	lines := []string{pad(ansi.Truncate(header, w, "…"), w), strings.Repeat(" ", gutterW) + sMuted.Render("│"+ruler.String())}
 
 	for row := 0; row < rows; row++ {
 		pitch := r.top - row
@@ -408,4 +409,21 @@ func (m *Model) rollView(w, h int) string {
 		lines = append(lines, g+sMuted.Render("│")+b.String())
 	}
 	return strings.Join(lines, "\n")
+}
+
+// linkedNote warns when several clips play the open pattern, since an edit
+// changes all of them.
+func (m *Model) linkedNote(pattern string) string {
+	n := 0
+	for _, t := range m.proj.Tracks {
+		for _, c := range t.Clips {
+			if c.Pattern == pattern {
+				n++
+			}
+		}
+	}
+	if n < 2 {
+		return ""
+	}
+	return "  " + sHead.Render(fmt.Sprintf("linked ×%d", n)) + sMuted.Render(" (edits change every copy; u on a clip unlinks it)")
 }

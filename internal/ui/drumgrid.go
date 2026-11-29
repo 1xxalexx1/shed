@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/1xxalexx1/shed/internal/engine"
 	"github.com/1xxalexx1/shed/internal/inst"
@@ -163,7 +164,7 @@ func (m *Model) drumView(w, h int) string {
 	if i := stepNote(p, d.row, d.step); i >= 0 {
 		info += fmt.Sprintf("  vel %d", p.Notes[i].Vel)
 	}
-	lines := []string{pad(sTitle.Render("EDITOR")+sMuted.Render(": Drum grid — ")+on.Render(tr.Name+" / "+d.pattern)+"  "+sMuted.Render(info), w)}
+	lines := []string{pad(ansi.Truncate(sTitle.Render("EDITOR")+sMuted.Render(": Drum grid — ")+on.Render(tr.Name+" / "+d.pattern)+"  "+sMuted.Render(info)+m.linkedNote(d.pattern), w, "…"), w)}
 
 	// Step numbers.
 	var ruler strings.Builder

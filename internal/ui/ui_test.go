@@ -214,3 +214,22 @@ func TestHelpScrollsToEverything(t *testing.T) {
 		t.Fatalf("k after bottom: %d vs max %d", m.helpScroll, m.helpMaxScroll())
 	}
 }
+
+func TestLinkedClipHeaderFits(t *testing.T) {
+	for _, k := range []string{"k", "j"} { // drums, then bass
+		m := testModel(t, 100, 30)
+		if k == "j" {
+			m = press(m, "j")
+		}
+		m = press(m, "d", "enter")
+		v := m.View()
+		if !strings.Contains(v, "linked") {
+			t.Fatalf("no linked note:\n%s", v)
+		}
+		for i, l := range strings.Split(v, "\n") {
+			if w := lipgloss.Width(l); w != 100 {
+				t.Fatalf("line %d width %d", i, w)
+			}
+		}
+	}
+}

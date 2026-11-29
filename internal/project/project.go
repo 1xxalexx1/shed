@@ -166,6 +166,9 @@ func (p *Project) Validate() error {
 	if err := p.validateMarkers(); err != nil {
 		return err
 	}
+	if err := p.validateSamplePaths(); err != nil {
+		return err
+	}
 	if err := validateEffects("master", p.MasterEffects); err != nil {
 		return err
 	}

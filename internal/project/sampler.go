@@ -121,6 +121,9 @@ func (p *Project) loadSamples(dir string) {
 		if _, ok := p.Samples[f]; ok {
 			continue
 		}
+		if !localPath(f) {
+			continue // Validate rejects it; never read outside the project
+		}
 		a, err := wav.ReadFile(filepath.Join(dir, f))
 		if err != nil {
 			p.Warnings = append(p.Warnings, fmt.Sprintf("track %q: couldn't load %s (%v); it will be silent", ref.track, f, err))
@@ -221,6 +224,9 @@ func (p *Project) ImportSample(dir, src string) (string, error) {
 // another (used by save-as).
 func (p *Project) copySamples(from, to string) error {
 	for _, ref := range p.sampleRefs() {
+		if !localPath(ref.file) {
+			return fmt.Errorf("track %q: sample path %q leaves the project folder", ref.track, ref.file)
+		}
 		src, dst := filepath.Join(from, ref.file), filepath.Join(to, ref.file)
 		if _, err := os.Stat(dst); err == nil {
 			continue
@@ -245,6 +251,22 @@ func (p *Project) copySamples(from, to string) error {
 		}
 		if err != nil {
 			return err
+		}
+	}
+	return nil
+}
+
+// localPath reports whether a project-relative file path stays inside the
+// project: not absolute, no "..", no volume name. A downloaded song must
+// not make shed read or write files elsewhere.
+func localPath(f string) bool {
+	return f != "" && filepath.IsLocal(filepath.FromSlash(f))
+}
+
+func (p *Project) validateSamplePaths() error {
+	for _, ref := range p.sampleRefs() {
+		if !localPath(ref.file) {
+			return fmt.Errorf("track %q: sample path %q must be inside the project folder (like samples/kick.wav)", ref.track, ref.file)
 		}
 	}
 	return nil

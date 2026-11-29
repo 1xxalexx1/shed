@@ -192,3 +192,19 @@ func TestSaveKeepsFileMode(t *testing.T) {
 		t.Fatalf("mode %v", st.Mode().Perm())
 	}
 }
+
+func TestSamplePathsMustStayInTheProject(t *testing.T) {
+	for _, bad := range []string{"../../etc/passwd", "/etc/passwd", "samples/../../x.wav"} {
+		dir := writeProject(t, `format_version = 1
+name = "s"
+[[tracks]]
+name = "S"
+instrument = "sampler"
+[tracks.sampler]
+file = "`+bad+`"
+`, nil)
+		if _, err := Load(dir); err == nil || !strings.Contains(err.Error(), "inside the project") {
+			t.Errorf("%s: err %v", bad, err)
+		}
+	}
+}

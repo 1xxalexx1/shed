@@ -90,6 +90,10 @@ the shell.
 
 ## Install
 
+Tagged versions have ready-made binaries for Linux, macOS and Windows on the
+[releases page](https://github.com/1xxalexx1/shed/releases): unpack and run
+`shed`. To build it yourself:
+
 You need Go 1.24+ and a C compiler (audio goes through
 [miniaudio](https://miniaud.io) via cgo). No audio dev packages are needed:
 miniaudio finds PipeWire, PulseAudio, ALSA, or CoreAudio at runtime.
@@ -213,7 +217,7 @@ Pre-alpha, but it makes music. Milestones from the [spec](docs/SPEC.md):
 - [x] M2 Beat: drum kit and grid, multiple tracks, clip editing, loops
 - [x] M3 Band: mixer, effects, pad, fm, sampler, musical typing, undo/redo
 - [x] M4 Booth: audio and MIDI recording, metronome, count-in, stems
-- [ ] M5 Polish: themes, config file, release binaries (themes and config are done; releases are next)
+- [x] M5 Polish: themes, config file, release binaries (release builds run on tags via GitHub Actions)
 
 The engine renders offline with the same code as live playback, so exports
 match what you hear sample for sample. The audio thread never allocates or

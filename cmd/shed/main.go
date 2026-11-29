@@ -260,7 +260,7 @@ func cmdOpen(dir string) error {
 	if isNew {
 		m = m.Unsaved()
 		if note == "" {
-			note = "New song. Press space to play, :w to save as " + dir + "."
+			note = "New song. Press space to play, :w to save as " + dir + ". New here? :tutorial"
 		}
 	}
 	if midiNote != "" {

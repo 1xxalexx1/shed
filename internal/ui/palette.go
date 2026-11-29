@@ -108,6 +108,7 @@ var actions = []action{
 	{group: "File", name: "Redo", keys: "ctrl+y", press: []string{"ctrl+y"}},
 	{group: "File", name: "Recover autosave", keys: ":recover", cmd: "recover"},
 	{group: "File", name: "Help: every key", keys: "?", press: []string{"?"}},
+	{group: "File", name: "Tutorial: a guided first song", keys: ":tutorial", cmd: "tutorial", tags: "tour learn start beginner guide"},
 	{group: "File", name: "Quit", keys: "q", press: []string{"q"}},
 }
 

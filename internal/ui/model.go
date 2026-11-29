@@ -95,6 +95,7 @@ type Model struct {
 	cfg        config.Config
 	cfgPath    string
 	helpScroll int
+	tut        tutorial
 	noteClip   []seq.Note    // piano-roll clipboard, ticks from the first note
 	clipBoard  *project.Clip // tracks-pane clipboard
 	clipKind   string        // kindOf the track it came from
@@ -182,6 +183,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if !mm.rec.on && !reflect.DeepEqual(before, mm.proj) && mm.proj == m.proj {
 			mm.hist.push(before)
 		}
+		mm.tutCheck()
 		c := mm.later
 		mm.later = nil
 		return mm, c
@@ -218,6 +220,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if !mm.rec.on && !m.rec.on && !reflect.DeepEqual(before, mm.proj) && mm.proj == m.proj {
 			mm.hist.push(before)
 		}
+		mm.tutCheck()
 		return mm, cmd
 	}
 	return m, nil
@@ -602,6 +605,8 @@ func (m Model) statusBar() string {
 		} else {
 			line += "   " + sMuted.Render("tab completes, enter runs, esc cancels")
 		}
+	} else if m.tut.on {
+		line = " " + m.tutLine() + "   " + sMuted.Render(m.status)
 	} else {
 		line = " " + sText.Render(m.status)
 	}

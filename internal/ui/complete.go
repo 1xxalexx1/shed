@@ -8,7 +8,7 @@ import (
 )
 
 // commandNames are the : commands offered by tab completion.
-var commandNames = []string{"bpm", "countin", "export", "inst", "key", "loop", "metro", "midi", "name", "q", "q!", "quantize", "recover", "redo", "sample", "sig", "theme", "track", "transpose", "undo", "w", "wq"}
+var commandNames = []string{"bpm", "countin", "export", "inst", "key", "loop", "metro", "midi", "name", "q", "q!", "quantize", "recover", "redo", "sample", "sig", "theme", "track", "transpose", "tutorial", "undo", "w", "wq"}
 
 // completion is the state of an in-progress tab completion: repeated tabs
 // cycle through cands, replacing the last word of the line.

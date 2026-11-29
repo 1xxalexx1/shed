@@ -79,6 +79,8 @@ the shell.
   a clip to open it (or empty space to make one), click M/S, click the ruler
   to move the playhead, click notes and drum steps on and off, click or drag
   along an instrument slider, and scroll to nudge values.
+- **New? Type `:tutorial`.** A guided first song on the status line; each
+  step moves on by itself once you've done it.
 - **Lost? Press `ctrl+p`.** Every action is listed there and searchable
   ("reverb", "tempo", "record"); enter runs it, and the key on the right
   is the shortcut for next time. The bottom line always shows the keys for

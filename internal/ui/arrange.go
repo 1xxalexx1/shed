@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/1xxalexx1/shed/internal/seq"
 )
@@ -139,7 +140,7 @@ func (m Model) arrange(h int) string {
 	for len(rows) < h {
 		line := ""
 		if k := len(rows) - gapTop; k >= 0 && k < len(card) {
-			line = "  " + card[k]
+			line = ansi.Truncate("  "+card[k], tw, "")
 		}
 		rows = append(rows, strings.Repeat(" ", listW)+sMuted.Render("│")+line)
 	}
@@ -160,7 +161,7 @@ func quickStart() []string {
 		{"ctrl+p", "every action, searchable"},
 		{"?", "every key"},
 	}
-	out := []string{sAccent.Render("Getting started")}
+	out := []string{sAccent.Render("Getting started") + sMuted.Render("   new here? type ") + sKey.Render(":tutorial") + sMuted.Render(" and press enter for a guided tour")}
 	for _, r := range k {
 		out = append(out, sKey.Render(pad(r[0], 10))+sMuted.Render(r[1]))
 	}

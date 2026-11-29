@@ -67,7 +67,7 @@ var helpCommands = helpSection{"Commands", [][2]string{
 	{":loop 1 5", "loop bars 1 to 5"}, {":sig 3  :key A min", "meter, key"}, {":name TITLE", "rename song"}, {":theme NAME", "colours (saved)"}, {":export [file.wav]", "render to WAV"}, {":export stems [dir]", "one WAV per track"},
 	{":track add KIND [name]", "pluck pad fm wave drums sampler audio"}, {":track rm | rename NAME", ""},
 	{":inst pluck|pad|fm|wave", "swap instrument"}, {":sample FILE.wav", "sampler: load; audio track: place"},
-	{":undo  :redo", ""}, {":recover", "load a newer autosave"},
+	{":undo  :redo", ""}, {":tutorial", "guided tour"}, {":recover", "load a newer autosave"},
 	{":midi", "show MIDI inputs"}, {":metro on|off", ""}, {":countin 0-4", "bars before recording"}, {":quantize 1/16|off", "record quantize"},
 }}
 

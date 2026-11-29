@@ -52,7 +52,7 @@ func TestEveryEffectBoundedNoAllocs(t *testing.T) {
 			}
 		}
 	}
-	if len(Types()) != 6 {
+	if len(Types()) != 7 {
 		t.Fatalf("types = %v", Types())
 	}
 }
@@ -138,5 +138,38 @@ func TestParamFormatAndClamp(t *testing.T) {
 	dl, _ := Lookup("delay")
 	if s := dl.Params[0].Format(0.75); s != "0.75 beats" {
 		t.Fatalf("format %q", s)
+	}
+}
+
+func TestChorusWidensAndMixZeroIsDry(t *testing.T) {
+	s, _ := Lookup("chorus")
+	sig := func() ([]float32, []float32) {
+		l, r := make([]float32, 4800), make([]float32, 4800)
+		for i := range l {
+			v := float32(math.Sin(float64(i) * 2 * math.Pi * 220 / 48000))
+			l[i], r[i] = v, v
+		}
+		return l, r
+	}
+	v := s.Defaults()
+	e := s.Build(48000, 120, v)
+	l, r := sig()
+	e.Process(l, r)
+	diff := 0.0
+	for i := 2400; i < len(l); i++ {
+		diff += math.Abs(float64(l[i] - r[i]))
+	}
+	if diff < 1 {
+		t.Fatalf("mono in stayed mono out (diff %v)", diff)
+	}
+	v[3] = 0 // mix
+	e = s.Build(48000, 120, v)
+	l, r = sig()
+	l0 := append([]float32(nil), l...)
+	e.Process(l, r)
+	for i := range l {
+		if l[i] != l0[i] {
+			t.Fatalf("mix 0 changed sample %d", i)
+		}
 	}
 }

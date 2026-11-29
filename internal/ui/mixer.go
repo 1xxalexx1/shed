@@ -443,6 +443,7 @@ var fxBlurb = map[string]string{
 	"comp":   "compressor: evens out loud and quiet, adds punch",
 	"drive":  "saturation and distortion: grit, warmth, fuzz",
 	"filter": "low/high/band-pass sweep, with an LFO for wobble",
+	"chorus": "thickens and widens: pads, keys, clean leads",
 	"delay":  "echoes in time with the song, optional ping-pong",
 	"reverb": "room and hall space; put it on pads and leads",
 }

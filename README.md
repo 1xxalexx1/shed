@@ -54,7 +54,7 @@ the shell.
   and the active mod routes. Presets include Supersaw, Reese bass, Wobble,
   Vowel lead, Evolving pad, Sync lead, Digital pluck, and FM growl.
 - **Mixer**: volume, pan, mute/solo, and four effect slots per track plus
-  master. Effects: EQ, compressor, drive, filter with LFO, tempo-synced
+  master. Effects: EQ, compressor, drive, filter with LFO, chorus, tempo-synced
   delay, reverb.
 - **Musical typing**: press `i` and the home row is a keyboard. Step-enter
   notes into the piano roll or drum grid, or play along while it loops.

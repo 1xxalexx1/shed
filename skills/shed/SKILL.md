@@ -110,7 +110,7 @@ pattern = "bass"          # file patterns/bass.toml
 - Clips on one track must not overlap; `shed check` warns if they do.
 - Every pattern name in a clip needs a matching `patterns/NAME.toml` whose
   `name` equals the file name (`[A-Za-z0-9_-]`).
-- Effects: `eq3`, `comp`, `drive`, `filter`, `delay` (time in beats: 0.75 is
+- Effects: `eq3`, `comp`, `drive`, `filter`, `chorus` (pads, keys), `delay` (time in beats: 0.75 is
   a dotted 1/8), `reverb`. Master effects go in `[[master_effects]]`.
 
 Instrument choice:

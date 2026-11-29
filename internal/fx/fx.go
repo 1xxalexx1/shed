@@ -86,7 +86,7 @@ func Lookup(typ string) (*Spec, bool) {
 
 // Types lists effect types in a stable order.
 func Types() []string {
-	order := []string{"eq3", "comp", "drive", "filter", "delay", "reverb"}
+	order := []string{"eq3", "comp", "drive", "filter", "delay", "reverb", "chorus"}
 	out := make([]string, 0, len(registry))
 	seen := map[string]bool{}
 	for _, t := range order {

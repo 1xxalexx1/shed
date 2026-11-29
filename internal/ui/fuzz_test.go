@@ -18,7 +18,7 @@ import (
 func TestRandomKeysNeverBreak(t *testing.T) {
 	keys := []string{"h", "j", "k", "l", "H", "J", "K", "L", "enter", "esc", "tab", "x", "d", "n", "t", "u", "y", "p", "v",
 		",", ".", "[", "]", "{", "}", "-", "=", "<", ">", "m", "s", "o", "g", "0", "b", "w", "a", "i", "z", "c",
-		"M", "I", "N", "A", "X", "?", "alt+j", "alt+k", "alt+h", "alt+l", "pgup", "pgdown", "R", "C", "(", ")", " "}
+		"M", "I", "N", "A", "X", "?", "alt+j", "alt+k", "alt+h", "alt+l", "pgup", "pgdown", "R", "C", "(", ")", "T", " "}
 	special := map[string]tea.KeyMsg{
 		"enter": {Type: tea.KeyEnter}, "esc": {Type: tea.KeyEsc}, "tab": {Type: tea.KeyTab},
 		" ": {Type: tea.KeySpace, Runes: []rune{' '}}, "pgup": {Type: tea.KeyPgUp}, "pgdown": {Type: tea.KeyPgDown},

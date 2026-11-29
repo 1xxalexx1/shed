@@ -102,10 +102,12 @@ type Model struct {
 	noteClip   []seq.Note // piano-roll clipboard, ticks from the first note
 	rowClip    []seq.Note // drum-grid row clipboard
 	rowClipOK  bool
-	rng        *rand.Rand    // :humanize; nil means seeded from the clock
-	clipBoard  *project.Clip // tracks-pane clipboard
-	clipKind   string        // kindOf the track it came from
-	later      tea.Cmd       // a command an editor key wants run (auditions)
+	rng        *rand.Rand // :humanize; nil means seeded from the clock
+	taps       []time.Time
+	clock      func() time.Time // tests replace it; nil is time.Now
+	clipBoard  *project.Clip    // tracks-pane clipboard
+	clipKind   string           // kindOf the track it came from
+	later      tea.Cmd          // a command an editor key wants run (auditions)
 	click      lastClick
 	cmdBuf     string
 	quitArmed  bool
@@ -449,6 +451,8 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "home", "0":
 		m.send(func(e *engine.Engine) { e.Locate(0) })
 		m.scroll, m.acur = 0, 0
+	case "T":
+		m.tap()
 	case "g":
 		// Play from the arrange cursor.
 		at := m.timing.TickToFrame(m.acur)

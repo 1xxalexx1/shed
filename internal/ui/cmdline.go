@@ -92,11 +92,7 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 			m.status = "BPM must be a number from 20 to 400."
 			break
 		}
-		m.proj.BPM = bpm
-		m.timing = seq.Timing{BPM: bpm, SampleRate: m.timing.SampleRate}
-		t := m.timing
-		m.send(func(e *engine.Engine) { e.SetTiming(t) })
-		m.dirty = true
+		m.setBPM(bpm)
 		m.status = fmt.Sprintf("Tempo set to %g BPM.", bpm)
 	case "loop":
 		if len(f) != 3 {

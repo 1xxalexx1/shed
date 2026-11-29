@@ -13,7 +13,7 @@ type helpSection struct {
 }
 
 var helpGlobal = helpSection{"Anywhere", [][2]string{
-	{"space", "play / stop"}, {"0", "back to start"}, {"g", "play from cursor"},
+	{"space", "play / stop"}, {"0", "back to start"}, {"g", "play from cursor"}, {"T", "tap tempo"},
 	{"o", "loop on/off"}, {"tab", "switch pane"}, {"esc", "back / close"},
 	{"i", "musical typing (esc stops)"}, {"R", "record (count-in, then play)"},
 	{"C", "metronome click"}, {"ctrl+z / ctrl+y", "undo / redo"},

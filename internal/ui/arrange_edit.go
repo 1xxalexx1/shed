@@ -151,6 +151,34 @@ func (m *Model) arrangeKey(k string) bool {
 		t.Clips = append(t.Clips, c)
 		m.acur = c.Start
 		changed = true
+	case "y":
+		if ci < 0 {
+			m.status = "No clip under the cursor to copy."
+			return true
+		}
+		c := t.Clips[ci]
+		m.clipBoard, m.clipKind = &c, kindOf(t)
+		m.status = "Copied the clip. p pastes it at the cursor (it stays linked: edits change both; u makes it unique)."
+		return true
+	case "p":
+		if m.clipBoard == nil {
+			m.status = "Nothing copied: y copies the clip under the cursor."
+			return true
+		}
+		if kindOf(t) != m.clipKind {
+			m.status = fmt.Sprintf("That clip came from a %s track; paste it on one of those.", m.clipKind)
+			return true
+		}
+		c := *m.clipBoard
+		c.Start = m.acur
+		if !m.fits(ti, c.Start, c.Length, -1) {
+			m.status = "No room to paste here: something is in the way."
+			return true
+		}
+		t.Clips = append(t.Clips, c)
+		m.acur = c.Start + c.Length
+		m.status = "Pasted."
+		changed = true
 	case "x", "delete", "backspace":
 		if ci < 0 {
 			return true

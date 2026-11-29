@@ -180,3 +180,22 @@ func TestNewClipFallsBackAfterLastClip(t *testing.T) {
 		t.Fatalf("status %q", m.status)
 	}
 }
+
+func TestClipCopyPaste(t *testing.T) {
+	m := press(testModel(t, 140, 40), "j") // Bass, cursor on its clip
+	m = press(m, "y")
+	m.acur = 12 * seq.PPQ * 4
+	m = press(m, "p")
+	cl := m.proj.Tracks[1].Clips
+	if len(cl) != 2 || cl[1].Start != 12*seq.PPQ*4 || cl[1].Pattern != cl[0].Pattern {
+		t.Fatalf("paste: %+v", cl)
+	}
+	m = press(m, "k", "p") // drums track: wrong kind
+	if len(m.proj.Tracks[0].Clips) != 1 || !strings.Contains(m.status, "melodic") {
+		t.Fatalf("pasted across kinds: %s", m.status)
+	}
+	// The loop region is drawn on the ruler.
+	if !strings.Contains(m.View(), "─") {
+		t.Fatal("no loop marker")
+	}
+}

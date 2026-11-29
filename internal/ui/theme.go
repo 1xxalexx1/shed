@@ -71,7 +71,7 @@ var (
 
 	trackColors []lipgloss.TerminalColor
 
-	sText, sMuted, sTitle, sAccent, sPlay, sRec, sHead, sHeadOnClip, sSel, sKey, sFocused, sBlurred, sSelArea lipgloss.Style
+	sText, sMuted, sTitle, sAccent, sPlay, sRec, sHead, sHeadOnClip, sSel, sKey, sFocused, sBlurred, sSelArea, sLoop lipgloss.Style
 
 	themeName string
 )
@@ -111,5 +111,6 @@ func SetTheme(name string) error {
 	sFocused = lipgloss.NewStyle().Border(lipgloss.NormalBorder()).BorderForeground(cRust)
 	sBlurred = lipgloss.NewStyle().Border(lipgloss.NormalBorder()).BorderForeground(cGrain)
 	sSelArea = lipgloss.NewStyle().Foreground(cPatina)
+	sLoop = lipgloss.NewStyle().Foreground(cAmber).Underline(true)
 	return nil
 }

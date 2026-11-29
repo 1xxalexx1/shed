@@ -27,7 +27,7 @@ var helpArrange = helpSection{"Tracks", [][2]string{
 	{"- / =", "zoom"}, {"m / s", "mute / solo"}, {"enter or e", "edit clip"},
 	{"N", "new track"}, {"n", "new clip"}, {"d", "duplicate clip"}, {"x", "delete clip"},
 	{"t", "split clip"}, {", / .", "shorter / longer"}, {"< / >", "move clip (no alt)"},
-	{"u", "make clip unique"}, {"[ / ]", "loop start / end"},
+	{"u", "make clip unique"}, {"y / p", "copy / paste clip at cursor"}, {"[ / ]", "loop start / end"},
 	{"M", "mixer"}, {"I", "instrument"},
 }}
 

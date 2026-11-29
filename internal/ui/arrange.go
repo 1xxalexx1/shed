@@ -41,7 +41,22 @@ func (m Model) arrange(h int) string {
 		}
 		c++
 	}
-	rows = append(rows, sTitle.Render(pad("TRACKS", listW))+sMuted.Render("│")+sMuted.Render(trunc(ruler.String(), tw)))
+	// The loop region shows on the ruler while the loop is on.
+	rr := []rune(trunc(ruler.String(), tw))
+	var rb strings.Builder
+	lp := m.proj.Loop
+	for c, ch := range rr {
+		t := m.scroll + int64(c)*m.zoom
+		st := sMuted
+		if lp.Enabled && t >= lp.Start && t < lp.End {
+			st = sLoop
+			if ch == ' ' {
+				ch = '─'
+			}
+		}
+		rb.WriteString(st.Render(string(ch)))
+	}
+	rows = append(rows, sTitle.Render(pad("TRACKS", listW))+sMuted.Render("│")+rb.String())
 
 	// Show a window of tracks that keeps the selection visible.
 	first := max(0, m.sel-(h-2))

@@ -95,8 +95,10 @@ type Model struct {
 	cfg        config.Config
 	cfgPath    string
 	helpScroll int
-	noteClip   []seq.Note // piano-roll clipboard, ticks from the first note
-	later      tea.Cmd    // a command an editor key wants run (auditions)
+	noteClip   []seq.Note    // piano-roll clipboard, ticks from the first note
+	clipBoard  *project.Clip // tracks-pane clipboard
+	clipKind   string        // kindOf the track it came from
+	later      tea.Cmd       // a command an editor key wants run (auditions)
 	click      lastClick
 	cmdBuf     string
 	quitArmed  bool

@@ -68,6 +68,8 @@ var actions = []action{
 	{group: "Clip", name: "Move clip to track above", keys: "alt+k", press: []string{"alt+k"}, tracks: true},
 	{group: "Clip", name: "Move clip to track below", keys: "alt+j", press: []string{"alt+j"}, tracks: true},
 	{group: "Clip", name: "Make clip unique (own copy)", keys: "u", press: []string{"u"}, tracks: true},
+	{group: "Clip", name: "Copy clip", keys: "y", press: []string{"y"}, tracks: true},
+	{group: "Clip", name: "Paste clip at cursor", keys: "p", press: []string{"p"}, tracks: true},
 	{group: "Clip", name: "Zoom in", keys: "=", press: []string{"="}, tracks: true},
 	{group: "Clip", name: "Zoom out", keys: "-", press: []string{"-"}, tracks: true},
 

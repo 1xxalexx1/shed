@@ -97,9 +97,9 @@ type Model struct {
 	helpScroll int
 	tut        tutorial
 	lane       laneState
-	load       float32       // DSP load, smoothed
-	noteClip   []seq.Note    // piano-roll clipboard, ticks from the first note
-	rowClip    []seq.Note    // drum-grid row clipboard
+	load       float32    // DSP load, smoothed
+	noteClip   []seq.Note // piano-roll clipboard, ticks from the first note
+	rowClip    []seq.Note // drum-grid row clipboard
 	rowClipOK  bool
 	clipBoard  *project.Clip // tracks-pane clipboard
 	clipKind   string        // kindOf the track it came from

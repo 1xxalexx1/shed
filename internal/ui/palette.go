@@ -22,7 +22,6 @@ type action struct {
 }
 
 var actions = []action{
-	{group: "Play", name: "Tap tempo", keys: "T", press: []string{"T"}, tags: "bpm speed beat"},
 	{group: "Play", name: "Add a marker at the cursor…", keys: ":mark NAME", cmd: "mark ", tags: "section label verse chorus drop"},
 	{group: "Play", name: "Next / previous marker", keys: ") (", tags: "jump section"},
 	{group: "Play", name: "Remove the marker at the cursor", keys: ":mark rm", cmd: "mark rm", tags: "section delete"},
@@ -34,6 +33,7 @@ var actions = []action{
 	{group: "Play", name: "Set loop start at cursor", keys: "[", press: []string{"["}, tracks: true},
 	{group: "Play", name: "Set loop end at cursor", keys: "]", press: []string{"]"}, tracks: true},
 	{group: "Play", name: "Tempo…", keys: ":bpm 120", cmd: "bpm "},
+	{group: "Play", name: "Tap tempo", keys: "T", press: []string{"T"}, tags: "bpm speed beat"},
 	{group: "Play", name: "Time signature…", keys: ":sig 3", cmd: "sig ", tags: "meter waltz 3/4 beats per bar"},
 	{group: "File", name: "Song key…", keys: ":key A min", cmd: "key ", tags: "scale"},
 	{group: "File", name: "Theme / colours…", keys: ":theme night", cmd: "theme ", tags: "color colour dark light palette"},

@@ -99,3 +99,33 @@ func TestDrumRowMuteReachesKit(t *testing.T) {
 		t.Fatal("live kit kick not muted")
 	}
 }
+
+func TestDrumRowCopyPasteClear(t *testing.T) {
+	m := press(testModel(t, 140, 40), "e")
+	p := m.proj.Patterns["beat1"]
+	count := func(pc inst.Piece) int {
+		n := 0
+		for _, nt := range p.Notes {
+			if nt.Pitch == inst.PieceInfo[pc].Note {
+				n++
+			}
+		}
+		return n
+	}
+	kicks := count(inst.Kick)
+	if kicks == 0 {
+		t.Fatal("starter beat has no kicks")
+	}
+	m = press(m, "p") // nothing copied
+	if !strings.Contains(m.status, "Nothing copied") {
+		t.Fatal(m.status)
+	}
+	m = press(m, "y", "j", "j", "p") // kick row onto clap
+	if count(inst.Clap) != kicks || count(inst.Kick) != kicks {
+		t.Fatalf("clap %d kick %d, want %d", count(inst.Clap), count(inst.Kick), kicks)
+	}
+	m = press(m, "c")
+	if count(inst.Clap) != 0 || !m.dirty {
+		t.Fatalf("clear left %d", count(inst.Clap))
+	}
+}

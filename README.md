@@ -40,7 +40,7 @@ the shell.
   `J`/`K` reorder tracks, `H`/`L` slide a whole track in time, and
   `alt+h/j/k/l` move a clip in time or onto the track above or below.
 - **Piano roll** with velocity shading, and a **drum grid** step sequencer
-  with per-step velocity, swing, and 8 to 64 steps.
+  with per-step velocity, swing, 8 to 64 steps, and row copy/paste (y/p).
 - **Instruments**: `pluck` (two-oscillator subtractive), `pad` (unison +
   chorus), `fm` (two-operator), a synthesized drum `kit`, a `sampler` that
   plays your WAVs, and `wave`, a wavetable synth (below). Each has presets

@@ -120,6 +120,42 @@ func (m *Model) drumKey(k string) bool {
 			d.step = min(d.step, ns-1)
 			edited = true
 		}
+	case "y":
+		note := inst.PieceInfo[d.row].Note
+		m.rowClip = m.rowClip[:0]
+		for _, nt := range p.Notes {
+			if nt.Pitch == note {
+				m.rowClip = append(m.rowClip, nt)
+			}
+		}
+		m.rowClipOK = true
+		m.status = fmt.Sprintf("Copied the %s row (%d hits). p pastes it onto another row.", inst.PieceInfo[d.row].Name, len(m.rowClip))
+	case "p", "c":
+		if k == "p" && !m.rowClipOK {
+			m.status = "Nothing copied yet: y copies the row under the cursor."
+			return true
+		}
+		note := inst.PieceInfo[d.row].Note
+		kept := p.Notes[:0]
+		for _, nt := range p.Notes {
+			if nt.Pitch != note {
+				kept = append(kept, nt)
+			}
+		}
+		p.Notes = kept
+		if k == "p" {
+			for _, nt := range m.rowClip {
+				if nt.Tick < p.Len {
+					nt.Pitch = note
+					nt.Len = min(nt.Len, p.Len-nt.Tick)
+					p.Notes = append(p.Notes, nt)
+				}
+			}
+			m.status = "Pasted onto the " + inst.PieceInfo[d.row].Name + " row."
+		} else {
+			m.status = "Cleared the " + inst.PieceInfo[d.row].Name + " row."
+		}
+		edited = true
 	case "M":
 		kit := m.proj.Tracks[d.track].Kit
 		if kit == nil {

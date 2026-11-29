@@ -99,6 +99,8 @@ type Model struct {
 	lane       laneState
 	load       float32       // DSP load, smoothed
 	noteClip   []seq.Note    // piano-roll clipboard, ticks from the first note
+	rowClip    []seq.Note    // drum-grid row clipboard
+	rowClipOK  bool
 	clipBoard  *project.Clip // tracks-pane clipboard
 	clipKind   string        // kindOf the track it came from
 	later      tea.Cmd       // a command an editor key wants run (auditions)
@@ -592,7 +594,7 @@ func (m Model) footerKeys() []string {
 	case m.focus == focusEditor && m.edKind == edMixer:
 		return []string{"h/l", "strip", "j/k", "row", "[/]", "adjust", "{/}", "more", "enter", "add/edit fx", "x", "remove fx", "m/s", "mute/solo", "tab", "tracks"}
 	case m.focus == focusEditor && m.edKind == edDrums:
-		return []string{"hjkl", "move", "enter", "step", "[/]", "velocity", "{/}", "swing", ",/.", "steps", "M", "row mute", "i", "keyboard", "space", "play", "tab", "tracks"}
+		return []string{"hjkl", "move", "enter", "step", "[/]", "velocity", "{/}", "swing", ",/.", "steps", "M", "row mute", "y/p", "copy/paste row", "c", "clear row", "i", "keyboard", "space", "play", "tab", "tracks"}
 	case m.focus == focusEditor && m.edKind == edTrackPick:
 		return []string{"j/k", "choose", "enter", "add track", "esc", "cancel"}
 	case m.focus == focusEditor:

@@ -42,7 +42,7 @@ var helpRoll = helpSection{"Piano roll", [][2]string{
 var helpDrums = helpSection{"Drum grid", [][2]string{
 	{"h j k l", "move cursor"}, {"enter", "toggle step"}, {"x", "clear step"},
 	{"[ / ]", "velocity"}, {"{ / }", "swing"}, {", / .", "fewer / more steps"},
-	{"M", "mute row"},
+	{"M", "mute row"}, {"y / p", "copy / paste row"}, {"c", "clear row"},
 }}
 
 var helpMixer = helpSection{"Mixer", [][2]string{

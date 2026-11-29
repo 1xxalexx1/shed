@@ -90,6 +90,9 @@ var actions = []action{
 
 	{group: "Drums", name: "Toggle step", keys: "enter", press: []string{"enter"}, on: edDrums},
 	{group: "Drums", name: "Mute row", keys: "M", press: []string{"M"}, on: edDrums},
+	{group: "Drums", name: "Copy row", keys: "y", press: []string{"y"}, on: edDrums, tags: "yank pattern hits"},
+	{group: "Drums", name: "Paste row", keys: "p", press: []string{"p"}, on: edDrums},
+	{group: "Drums", name: "Clear row", keys: "c", press: []string{"c"}, on: edDrums, tags: "erase empty"},
 	{group: "Drums", name: "Velocity down / up", keys: "[ ]", on: edDrums},
 	{group: "Drums", name: "Swing less / more", keys: "{ }", on: edDrums},
 	{group: "Drums", name: "Fewer steps", keys: ",", press: []string{","}, on: edDrums},

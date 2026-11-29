@@ -38,7 +38,9 @@ the shell.
 - **Arrange view**: tracks, clips, loop region, playhead, meters. Clips share
   patterns (edit one, every copy changes) until you make one unique.
   `J`/`K` reorder tracks, `H`/`L` slide a whole track in time, and
-  `alt+h/j/k/l` move a clip in time or onto the track above or below.
+  `alt+h/j/k/l` move a clip in time or onto the track above or below
+  (Option on a Mac, which works out of the box; `< >` and `{ }` do the
+  same without a modifier).
 - **Piano roll** with velocity shading, and a **drum grid** step sequencer
   with per-step velocity, swing, 8 to 64 steps, and row copy/paste (y/p).
 - **Instruments**: `pluck` (two-oscillator subtractive), `pad` (unison +
@@ -58,6 +60,9 @@ the shell.
   delay, reverb.
 - **Musical typing**: press `i` and the home row is a keyboard. Step-enter
   notes into the piano roll or drum grid, or play along while it loops.
+  Hold a key for a longer note. Terminals don't report key releases, so
+  shed reads the key repeat; if your OS repeat delay is unusual, set
+  `key_repeat_delay_ms` in the config.
 - **Recording**: `R` counts in (1 bar by default) and records what you play
   into the selected track, quantized to 1/16 unless you say otherwise; with
   the loop on, every pass overdubs. `C` toggles the metronome. A whole take

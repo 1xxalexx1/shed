@@ -58,9 +58,13 @@ func TestTypingAuditionSendsNoteOnAndOff(t *testing.T) {
 			t.Fatal("audition made no sound")
 		}
 	}
-	off, ok := cmd().(noteOffMsg)
+	off, ok := cmd().(holdCheckMsg)
 	if !ok || off.pitch != 60 {
-		t.Fatalf("note-off msg %+v", off)
+		t.Fatalf("hold check msg %+v", off)
+	}
+	nm, _ = m.Update(off)
+	if nm.(Model).holds[60] != nil {
+		t.Fatal("the hold check did not release the note")
 	}
 	if len(m.hist.undo) != 0 {
 		t.Fatal("auditioning in arrange changed the project")

@@ -105,6 +105,8 @@ type Model struct {
 	rng        *rand.Rand // :humanize; nil means seeded from the clock
 	taps       []time.Time
 	mergeUndo  bool             // this key continues the last undo step (tap tempo)
+	holds      map[int]*keyHold // typed notes still sounding
+	drumPress  map[int]time.Time
 	clock      func() time.Time // tests replace it; nil is time.Now
 	clipBoard  *project.Clip    // tracks-pane clipboard
 	clipKind   string           // kindOf the track it came from
@@ -171,6 +173,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case autosaveMsg:
 		m.autosave()
 		return m, autosaveTick()
+	case holdCheckMsg:
+		return m, m.holdChecked(msg)
 	case noteOffMsg:
 		tr, pitch := msg.tr, msg.pitch
 		m.send(func(*engine.Engine) { tr.Inst.NoteOff(pitch) })
@@ -329,6 +333,9 @@ func (m *Model) send(c engine.Command) {
 }
 
 func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if !m.cmdOn && !m.pal.on {
+		k = macOption(k)
+	}
 	ks := k.String()
 	if m.help {
 		switch ks {
@@ -697,4 +704,19 @@ func (m Model) loadLabel() string {
 		return sMuted.Render(fmt.Sprintf("CPU %d%%", pct)) + "  "
 	}
 	return ""
+}
+
+// macOptionKeys are what Option+letter types on a US Mac layout when the
+// terminal doesn't send Option as Alt (Terminal.app and iTerm2 by default).
+var macOptionKeys = map[rune]rune{'˙': 'h', '∆': 'j', '˚': 'k', '¬': 'l', 'Ó': 'H', 'Ô': 'J', '\uf8ff': 'K', 'Ò': 'L'}
+
+// macOption turns those characters back into alt+key.
+func macOption(k tea.KeyMsg) tea.KeyMsg {
+	if k.Type != tea.KeyRunes || len(k.Runes) != 1 {
+		return k
+	}
+	if r, ok := macOptionKeys[k.Runes[0]]; ok {
+		return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}, Alt: true}
+	}
+	return k
 }

@@ -185,7 +185,8 @@ func (m *Model) recordOff(pitch int) {
 	m.writeNote(h.tick, max(n, seq.PPQ/32), pitch, h.vel)
 }
 
-func (m *Model) writeNote(at, n int64, pitch, vel int) {
+// writeNote records a note at song tick at and says where it landed.
+func (m *Model) writeNote(at, n int64, pitch, vel int) (pattern string, local int64, ok bool) {
 	ti := m.rec.track
 	if ti >= len(m.proj.Tracks) {
 		return
@@ -206,7 +207,7 @@ func (m *Model) writeNote(at, n int64, pitch, vel int) {
 	if p == nil || p.Len <= 0 {
 		return
 	}
-	local := ((at-c.Start+c.Offset)%p.Len + p.Len) % p.Len
+	local = ((at-c.Start+c.Offset)%p.Len + p.Len) % p.Len
 	n = min(n, p.Len-local)
 	// Overdubbing the same note again replaces it.
 	for i := range p.Notes {
@@ -218,6 +219,7 @@ func (m *Model) writeNote(at, n int64, pitch, vel int) {
 	p.Notes = append(p.Notes, seq.Note{Tick: local, Len: n, Pitch: pitch, Vel: vel})
 	m.rec.took++
 	m.patternChanged(c.Pattern)
+	return c.Pattern, local, true
 }
 
 // recCommand handles :metro, :countin and :quantize.
@@ -279,4 +281,13 @@ func (m *Model) recLabel() string {
 		return ""
 	}
 	return strings.Join(b, " ") + "  "
+}
+
+// recLen is the length of a tapped note while recording: the quantize
+// grid, or a 1/16 with quantize off.
+func (m *Model) recLen() int64 {
+	if m.rec.quant > 0 {
+		return m.rec.quant
+	}
+	return seq.Sixteenth
 }

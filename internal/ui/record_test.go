@@ -3,6 +3,7 @@ package ui
 import (
 	"strings"
 	"testing"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -42,6 +43,8 @@ func TestRecordWithCountIn(t *testing.T) {
 	if !strings.Contains(m.View(), "REC Keys") {
 		t.Fatal("no REC indicator")
 	}
+	later := time.Now().Add(time.Second) // well after the count-in note
+	m.clock = func() time.Time { return later }
 	m = press(m, "a", "d") // C4, E4
 	if got := len(pat.Notes) - before; got != 2 {
 		t.Fatalf("recorded %d notes", got)

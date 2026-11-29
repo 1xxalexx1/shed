@@ -35,6 +35,7 @@ type noteOffMsg struct {
 func (m *Model) typingKey(k string) (tea.Cmd, bool) {
 	switch k {
 	case "esc", "i":
+		m.releaseAllHeld()
 		m.typing = false
 		m.status = "Musical typing off."
 		return nil, true
@@ -69,6 +70,15 @@ func (m *Model) typingKey(k string) (tea.Cmd, bool) {
 			return nil, false
 		}
 		pitch = inst.PieceInfo[pc].Note
+		now := m.now()
+		if last, ok := m.drumPress[pitch]; ok && now.Sub(last) < repeatGap {
+			m.drumPress[pitch] = now
+			return nil, true // auto-repeat from a held key: one hit is enough
+		}
+		if m.drumPress == nil {
+			m.drumPress = map[int]time.Time{}
+		}
+		m.drumPress[pitch] = now
 		if m.focus == focusEditor && m.edKind == edDrums && !m.recLive() {
 			m.drum.row = pc
 			m.typeIntoDrums(m.typeVel)
@@ -79,9 +89,10 @@ func (m *Model) typingKey(k string) (tea.Cmd, bool) {
 			return nil, false
 		}
 		pitch = min(127, (m.octave+1)*12+semi)
-		if m.focus == focusEditor && m.edKind == edRoll && !m.recLive() {
-			m.typeIntoRoll(pitch, m.typeVel)
+		if m.recLive() {
+			ti = m.rec.track
 		}
+		return m.pressMelodic(ti, pitch), true
 	}
 	if m.recLive() {
 		ti = m.rec.track
@@ -122,11 +133,11 @@ func (m *Model) patternTick(pattern string, track int, grid int64) (int64, bool)
 	return 0, false
 }
 
-func (m *Model) typeIntoRoll(pitch, vel int) {
+func (m *Model) typeIntoRoll(pitch, vel int) (int64, bool) {
 	r := &m.roll
 	p := r.pat(m.proj)
 	if p == nil {
-		return
+		return 0, false
 	}
 	at, live := m.patternTick(r.pattern, r.track, r.grid)
 	if !live {
@@ -140,6 +151,7 @@ func (m *Model) typeIntoRoll(pitch, vel int) {
 	if !live {
 		r.cur = min(p.Len-r.grid, r.cur+r.grid)
 	}
+	return at, !live
 }
 
 func (m *Model) typeIntoDrums(vel int) {

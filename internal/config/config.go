@@ -21,6 +21,9 @@ type Config struct {
 	Mouse        *bool  `toml:"mouse"`         // mouse clicks and scrolling
 	SampleRate   int    `toml:"sample_rate"`   // 44100 or 48000
 	BufferFrames int    `toml:"buffer_frames"` // audio period; lower is snappier, higher is safer
+	// KeyRepeatDelay is the OS "delay until repeat" in ms, so musical
+	// typing can tell held keys from taps. Default 500.
+	KeyRepeatDelay *int `toml:"key_repeat_delay_ms"`
 }
 
 // Path is where the config lives: $SHED_CONFIG, else the OS config dir.
@@ -68,6 +71,9 @@ func (c Config) Validate() error {
 	if c.SampleRate != 0 && c.SampleRate != 44100 && c.SampleRate != 48000 {
 		return fmt.Errorf("config: sample_rate must be 44100 or 48000")
 	}
+	if c.KeyRepeatDelay != nil && (*c.KeyRepeatDelay < 100 || *c.KeyRepeatDelay > 2000) {
+		return fmt.Errorf("config: key_repeat_delay_ms must be 100-2000")
+	}
 	if c.BufferFrames != 0 && (c.BufferFrames < 32 || c.BufferFrames > 4096) {
 		return fmt.Errorf("config: buffer_frames must be 32-4096")
 	}
@@ -99,4 +105,5 @@ const Example = `# theme = "workshop"     # workshop, night, paper (light termin
 # mouse = true           # clicks and scrolling; off lets the terminal select text
 # sample_rate = 48000    # 44100 or 48000
 # buffer_frames = 256    # audio period: lower is snappier, raise it if you hear crackles
+# key_repeat_delay_ms = 500  # your OS "delay until repeat": lets musical typing tell a held key from taps
 `

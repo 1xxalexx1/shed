@@ -210,3 +210,19 @@ func TestClipTrackMoveWithoutAlt(t *testing.T) {
 		t.Fatalf("{ did not move it back: %s", m.status)
 	}
 }
+
+func TestMacOptionCharactersMoveClips(t *testing.T) {
+	m := testModel(t, 140, 40)
+	m.sel, m.acur = 1, 0
+	start := m.proj.Tracks[1].Clips[0].Start
+	nm, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'¬'}}) // Option+l on a Mac
+	m = nm.(Model)
+	if m.proj.Tracks[1].Clips[0].Start != start+m.zoom {
+		t.Fatalf("Option+l (¬) did not move the clip: %s", m.status)
+	}
+	// In the command line the same character is just text.
+	m, _ = typeCmd(m, "name a¬b")
+	if m.proj.Name != "a¬b" {
+		t.Fatalf("name %q", m.proj.Name)
+	}
+}

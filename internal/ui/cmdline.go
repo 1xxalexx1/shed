@@ -152,6 +152,12 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 		return m.export(f[1:])
 	case "track":
 		m.trackCommand(f[1:])
+	case "import":
+		if len(f) < 2 {
+			m.status = "Usage: :import path/to/song.mid  (adds a track per MIDI track)"
+			break
+		}
+		m.importMIDI(strings.Join(f[1:], " "))
 	case "sample":
 		if len(f) < 2 {
 			m.status = "Usage: :sample path/to/file.wav"
@@ -225,6 +231,10 @@ func (m Model) quit() (tea.Model, tea.Cmd) {
 func (m Model) export(args []string) (tea.Model, tea.Cmd) {
 	if m.exporting {
 		m.status = "Already exporting. Hang on."
+		return m, nil
+	}
+	if len(args) > 0 && args[0] == "midi" {
+		m.exportMIDI(args[1:])
 		return m, nil
 	}
 	stems := len(args) > 0 && args[0] == "stems"

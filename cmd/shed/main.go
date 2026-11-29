@@ -43,6 +43,7 @@ Render flags:
   -loop        render only the loop region
   -tail SEC    max release tail after the end (default 4)
   -stems       one WAV per track, in OUT-stems/ (master effects bypassed)
+  -midi        write a MIDI file (OUT.mid) of the arrangement instead
 `
 
 func main() {
@@ -117,6 +118,7 @@ func cmdRender(args []string) error {
 	loopOnly := fs.Bool("loop", false, "render loop region only")
 	tail := fs.Float64("tail", 4, "max tail seconds")
 	stems := fs.Bool("stems", false, "write one WAV per track instead of a mix")
+	asMIDI := fs.Bool("midi", false, "write a MIDI file of the arrangement instead of audio")
 	// Allow the project path before or after flags.
 	var pos []string
 	for len(args) > 0 {
@@ -156,6 +158,17 @@ func cmdRender(args []string) error {
 	}
 	if end <= start {
 		return errors.New("nothing to render: the project has no clips")
+	}
+	if *asMIDI {
+		if *out == "" {
+			os.MkdirAll(filepath.Join(dir, "renders"), 0o755)
+			*out = filepath.Join(dir, "renders", p.Name+".mid")
+		}
+		if err := p.MIDI().WriteFile(*out); err != nil {
+			return err
+		}
+		fmt.Printf("Wrote %s.\n", *out)
+		return nil
 	}
 	if *out == "" {
 		os.MkdirAll(filepath.Join(dir, "renders"), 0o755)

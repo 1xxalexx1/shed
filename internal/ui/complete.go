@@ -8,7 +8,7 @@ import (
 )
 
 // commandNames are the : commands offered by tab completion.
-var commandNames = []string{"bpm", "countin", "export", "inst", "key", "loop", "metro", "midi", "name", "q", "q!", "quantize", "recover", "redo", "sample", "sig", "theme", "track", "transpose", "tutorial", "undo", "w", "wq"}
+var commandNames = []string{"bpm", "countin", "export", "inst", "import", "key", "loop", "metro", "midi", "name", "q", "q!", "quantize", "recover", "redo", "sample", "sig", "theme", "track", "transpose", "tutorial", "undo", "w", "wq"}
 
 // completion is the state of an in-progress tab completion: repeated tabs
 // cycle through cands, replacing the last word of the line.
@@ -44,7 +44,11 @@ func candidates(line string) (base string, word string, out []string) {
 	case len(f) == 2 && f[0] == "inst":
 		pool = []string{"fm", "pad", "pluck", "wave"}
 	case len(f) == 2 && f[0] == "export":
-		pool = append([]string{"stems"}, paths(word, ".wav")...)
+		pool = append([]string{"midi", "stems"}, paths(word, ".wav")...)
+	case len(f) >= 2 && f[0] == "import":
+		arg := strings.TrimLeft(line[len("import"):], " ")
+		base, word = line[:len(line)-len(arg)], arg
+		return base, word, append(paths(arg, ".mid"), paths(arg, ".midi")...)
 	case len(f) >= 2 && f[0] == "sample":
 		// Paths may contain spaces: complete the whole argument.
 		arg := strings.TrimLeft(line[len("sample"):], " ")

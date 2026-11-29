@@ -87,6 +87,9 @@ the shell.
   ("reverb", "tempo", "record"); enter runs it, and the key on the right
   is the shortcut for next time. The bottom line always shows the keys for
   the pane you're in.
+- **MIDI files**: `:export midi` writes the arrangement as a .mid (drums on
+  channel 10) for any other DAW; `:import song.mid` brings one in as new
+  tracks, drums included.
 - **Export** the mix or per-track stems to WAV, from the app or headless
   (`shed render`), which works fine over SSH.
 - **Project files are plain TOML**, one note per line, so songs diff nicely
@@ -138,7 +141,7 @@ Press `?` anywhere for the keys of the pane you're in.
 ```text
 shed                               open the app (untitled.shed)
 shed NAME                          open NAME.shed, or start it as a new song
-shed render PROJECT -o OUT.wav     render without the app (-bits 16|24|32f, -rate, -loop, -stems)
+shed render PROJECT -o OUT.wav     render without the app (-bits 16|24|32f, -rate, -loop, -stems, -midi)
 shed new NAME                      create NAME.shed/ on disk without opening it
 shed check PROJECT                 validate a project and summarise it (exit 1 on problems)
 shed format                        print the file format reference (keys, ranges, presets, effects)
@@ -151,7 +154,7 @@ Inside the app: `:w [name]`, `:q`, `:wq`, `:bpm 96`, `:loop 1 5`,
 `:track rm`, `:track rename NAME`, `:inst pluck|pad|fm|wave`, `:sample FILE.wav`,
 `:undo`, `:redo`, `:recover`, `:metro on|off`, `:countin BARS`,
 `:quantize off|1/4|1/8|1/16|1/32`, `:transpose N`, `:sig 3`, `:key A min`,
-`:name TITLE`, `:theme NAME`.
+`:name TITLE`, `:theme NAME`, `:export midi`, `:import FILE.mid`.
 
 ## Settings
 

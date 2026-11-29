@@ -3,6 +3,7 @@ package ui
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -165,5 +166,38 @@ func TestSongSettingCommands(t *testing.T) {
 	m, _ = typeCmd(m, "sig 0")
 	if m.proj.TimeSig[0] != 3 {
 		t.Fatal("accepted 0 beats")
+	}
+}
+
+func TestMIDIExportImport(t *testing.T) {
+	m := testModel(t, 120, 36)
+	path := filepath.Join(t.TempDir(), "song.mid")
+	m, _ = typeCmd(m, "export midi "+path)
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("%v (%s)", err, m.status)
+	}
+	m, _ = typeCmd(m, "import "+path)
+	if len(m.proj.Tracks) != 6 || len(m.song.Tracks) != 6 {
+		t.Fatalf("tracks %d (%s)", len(m.proj.Tracks), m.status)
+	}
+	if m.proj.Tracks[3].Inst != "kit" || m.proj.Tracks[4].Inst != "pluck" {
+		t.Fatalf("kinds %s %s", m.proj.Tracks[3].Inst, m.proj.Tracks[4].Inst)
+	}
+	// The imported drums play what the originals played.
+	a, b := m.proj.CompileTrack(0), m.proj.CompileTrack(3)
+	if len(a) != len(b) {
+		t.Fatalf("drum events %d vs %d", len(a), len(b))
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			t.Fatalf("event %d: %+v vs %+v", i, a[i], b[i])
+		}
+	}
+	if err := m.proj.Save(m.dir); err != nil {
+		t.Fatal(err)
+	}
+	m, _ = typeCmd(m, "import /nope.mid")
+	if !strings.Contains(m.status, "Couldn't import") {
+		t.Fatal(m.status)
 	}
 }

@@ -105,6 +105,8 @@ var actions = []action{
 	{group: "File", name: "Save as…", keys: ":w name", cmd: "w "},
 	{group: "File", name: "Export song to WAV", keys: ":export", cmd: "export", tags: "render bounce mixdown"},
 	{group: "File", name: "Export stems (one WAV per track)", keys: ":export stems", cmd: "export stems"},
+	{group: "File", name: "Export MIDI file", keys: ":export midi", cmd: "export midi", tags: "mid smf daw"},
+	{group: "File", name: "Import a MIDI file…", keys: ":import song.mid", cmd: "import ", tags: "mid smf open load"},
 	{group: "File", name: "Undo", keys: "ctrl+z", press: []string{"ctrl+z"}},
 	{group: "File", name: "Redo", keys: "ctrl+y", press: []string{"ctrl+y"}},
 	{group: "File", name: "Recover autosave", keys: ":recover", cmd: "recover"},

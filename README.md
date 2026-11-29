@@ -39,8 +39,7 @@ the shell.
   patterns (edit one, every copy changes) until you make one unique.
   `J`/`K` reorder tracks, `H`/`L` slide a whole track in time, and
   `alt+h/j/k/l` move a clip in time or onto the track above or below
-  (Option on a Mac, which works out of the box; `< >` and `{ }` do the
-  same without a modifier).
+  (`< >` and `{ }` do the same without a modifier; see the Mac note below).
 - **Piano roll** with velocity shading, and a **drum grid** step sequencer
   with per-step velocity, swing, 8 to 64 steps, and row copy/paste (y/p).
 - **Instruments**: `pluck` (two-oscillator subtractive), `pad` (unison +
@@ -102,13 +101,16 @@ the shell.
 
 ## Install
 
-Tagged versions have ready-made binaries for Linux, macOS and Windows on the
-[releases page](https://github.com/1xxalexx1/shed/releases): unpack and run
-`shed`. To build it yourself:
+There are no prebuilt binaries yet; build it from source. You need Go 1.24+
+and a C compiler (audio goes through [miniaudio](https://miniaud.io) via cgo;
+on macOS that's the Xcode command line tools). No audio dev packages are
+needed: miniaudio finds PipeWire, PulseAudio, ALSA, or CoreAudio at runtime.
 
-You need Go 1.24+ and a C compiler (audio goes through
-[miniaudio](https://miniaud.io) via cgo). No audio dev packages are needed:
-miniaudio finds PipeWire, PulseAudio, ALSA, or CoreAudio at runtime.
+```sh
+go install github.com/1xxalexx1/shed/cmd/shed@latest   # puts shed in ~/go/bin
+```
+
+or from a clone:
 
 ```sh
 git clone https://github.com/1xxalexx1/shed
@@ -117,8 +119,19 @@ go build -o shed ./cmd/shed
 ./shed
 ```
 
-Linux is the main platform, macOS should work, Windows is best-effort. Use a
+A copied `./shed` doesn't update itself: after `git pull`, build again.
+
+Linux is the main platform, macOS works, Windows is best-effort. Use a
 terminal at least 100×30.
+
+### Mac notes
+
+- **Option keys**: Terminal.app and iTerm2 type characters for Option+letter
+  unless told otherwise. shed understands the US-layout ones (`˙ ∆ ˚ ¬`), so
+  Option+hjkl moves clips there. On other layouts turn on "Use Option as
+  Meta key" (Terminal: Settings, Profiles, Keyboard; iTerm2: Profiles, Keys,
+  Left Option key: Esc+), or use `< >` and `{ }`.
+- **MIDI keyboards** aren't supported on macOS yet; musical typing works.
 
 ## Two-minute tour
 
@@ -154,12 +167,25 @@ shed skill [DIR]                   print the agent skill, or install it into DIR
 shed config                        show where settings live and every option
 ```
 
-Inside the app: `:w [name]`, `:q`, `:wq`, `:bpm 96`, `:loop 1 5`,
-`:export [file.wav]`, `:export stems`, `:track add pluck|pad|fm|wave|drums|sampler|audio [name]`,
-`:track rm`, `:track rename NAME`, `:inst pluck|pad|fm|wave`, `:sample FILE.wav`,
-`:undo`, `:redo`, `:recover`, `:metro on|off`, `:countin BARS`,
-`:quantize off|1/4|1/8|1/16|1/32`, `:transpose N`, `:sig 3`, `:key A min`,
-`:name TITLE`, `:theme NAME`, `:export midi`, `:export loop` (exactly the loop region, for samples), `:import FILE.mid`, `:snap [%]` and `:humanize [%]` (piano roll, selection or whole pattern), `:mark NAME` (section markers on the ruler; `(` `)` jump between them), `:clip PATTERN` (place an existing pattern at the cursor).
+Inside the app, `:` opens the command line (tab completes commands, names
+and file paths):
+
+| Command | Does |
+|---|---|
+| `:w [name]`, `:q`, `:q!`, `:wq` | save (as), quit |
+| `:bpm 96`, `:sig 3`, `:key A min`, `:name TITLE` | song settings |
+| `:loop 1 5` | loop bars 1 to 5 |
+| `:track add KIND [name]`, `:track rm`, `:track rename NAME` | tracks (pluck pad fm wave drums sampler audio) |
+| `:inst pluck\|pad\|fm\|wave` | swap the selected track's synth |
+| `:clip PATTERN` | place an existing pattern at the cursor |
+| `:mark NAME`, `:mark rm` | section markers on the ruler (`(` `)` jump) |
+| `:transpose N`, `:snap [%]`, `:humanize [%]` | piano roll: selection or whole pattern |
+| `:sample FILE.wav` | load a sample, or place a WAV on an audio track |
+| `:export [file.wav]`, `:export stems`, `:export loop`, `:export midi` | render the song, per-track stems, exactly the loop, or a MIDI file |
+| `:import FILE.mid` | add a MIDI file's tracks |
+| `:metro on\|off`, `:countin BARS`, `:quantize off\|1/4\|1/8\|1/16\|1/32` | recording |
+| `:undo`, `:redo`, `:recover` | history, autosave recovery |
+| `:theme NAME`, `:tutorial` | colours, guided tour |
 
 ## Settings
 
@@ -172,6 +198,7 @@ count_in = 1
 quantize = "1/16"
 mouse = true           # off lets your terminal select text
 buffer_frames = 256    # raise it if you hear crackles
+key_repeat_delay_ms = 500  # your OS key-repeat delay, for held notes in musical typing
 ```
 
 `:theme NAME` switches colours live and saves the choice.
@@ -237,3 +264,13 @@ locks; the UI talks to it through a lock-free queue.
 
 - [Specification](docs/SPEC.md)
 - [Branding](docs/BRANDING.md)
+
+## Contributing
+
+Bug reports with the keys that got you there are the most useful thing.
+Before a pull request: `gofmt -l .` prints nothing, and `go vet ./...` and
+`go test -race ./...` pass. `SHED_FUZZ_SEEDS=50 go test ./internal/ui -run
+RandomKeys` mashes the UI for longer.
+
+Song files are data: shed refuses sample paths outside the project folder,
+so opening a `.shed` from someone else can't read or write files elsewhere.

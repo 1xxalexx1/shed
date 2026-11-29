@@ -194,3 +194,18 @@ func TestTabCompletePaths(t *testing.T) {
 		t.Fatalf(":w completion %q", got)
 	}
 }
+
+func TestClipTrackMoveWithoutAlt(t *testing.T) {
+	m := testModel(t, 140, 40)
+	m, _ = typeCmd(m, "track add pluck Two")
+	m.sel = 2 // Keys; Two is below it and empty
+	m = press(m, "}")
+	if len(m.proj.Tracks[2].Clips) != 0 || len(m.proj.Tracks[3].Clips) != 1 {
+		t.Fatalf("} did not move the clip down: %s", m.status)
+	}
+	m.sel = 3
+	m = press(m, "{")
+	if len(m.proj.Tracks[2].Clips) != 1 {
+		t.Fatalf("{ did not move it back: %s", m.status)
+	}
+}

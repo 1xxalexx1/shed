@@ -98,13 +98,13 @@ func (m *Model) arrangeKey(k string) bool {
 		}
 		m.acur = max(0, m.acur+d)
 		changed = true
-	case "alt+j", "alt+k", "alt+down", "alt+up":
+	case "alt+j", "alt+k", "alt+down", "alt+up", "{", "}":
 		if ci < 0 {
 			m.status = "No clip under the cursor."
 			return true
 		}
 		d := 1
-		if k == "alt+k" || k == "alt+up" {
+		if k == "alt+k" || k == "alt+up" || k == "{" {
 			d = -1
 		}
 		m.moveClipTrack(ti, ci, d)

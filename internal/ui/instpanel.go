@@ -131,6 +131,7 @@ func (m *Model) instKey(k string) (tea.Cmd, bool) {
 		case "enter":
 			if x.preset < len(pre) {
 				pre[x.preset].Apply(t)
+				t.Preset = pre[x.preset].Name
 				m.pushInst(x.track)
 				m.status = "Preset " + pre[x.preset].Name + "."
 				x.presets = false

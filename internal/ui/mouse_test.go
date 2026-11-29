@@ -13,7 +13,7 @@ func click(m Model, x, y int) Model {
 
 func TestMouseArrange(t *testing.T) {
 	m := testModel(t, 120, 36)
-	tl := 1 + listW + 1 // first timeline column on screen
+	tl := 1 + listW + 1   // first timeline column on screen
 	m = click(m, tl+4, 4) // Bass row, cell 4
 	if m.sel != 1 || m.acur != 4*m.zoom || m.focus != focusArrange {
 		t.Fatalf("sel %d acur %d", m.sel, m.acur)

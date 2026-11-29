@@ -1,0 +1,19 @@
+format_version = 1
+name = "lead"
+length = 15360
+
+notes = [
+  { tick = 0, len = 900, pitch = "E5" },
+  { tick = 960, len = 420, pitch = "D5", vel = 85 },
+  { tick = 1440, len = 1400, pitch = "C5" },
+  { tick = 2880, len = 900, pitch = "B4", vel = 85 },
+  { tick = 3840, len = 1900, pitch = "A4" },
+  { tick = 5760, len = 900, pitch = "C5", vel = 90 },
+  { tick = 6720, len = 900, pitch = "F5" },
+  { tick = 7680, len = 1400, pitch = "E5" },
+  { tick = 9120, len = 420, pitch = "D5", vel = 80 },
+  { tick = 9600, len = 1900, pitch = "C5" },
+  { tick = 11520, len = 900, pitch = "B4" },
+  { tick = 12480, len = 900, pitch = "D5", vel = 90 },
+  { tick = 13440, len = 1900, pitch = "G4" },
+]

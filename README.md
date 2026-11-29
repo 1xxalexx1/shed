@@ -132,6 +132,9 @@ shed                               open the app (untitled.shed)
 shed NAME                          open NAME.shed, or start it as a new song
 shed render PROJECT -o OUT.wav     render without the app (-bits 16|24|32f, -rate, -loop, -stems)
 shed new NAME                      create NAME.shed/ on disk without opening it
+shed check PROJECT                 validate a project and summarise it (exit 1 on problems)
+shed format                        print the file format reference (keys, ranges, presets, effects)
+shed skill [DIR]                   print the agent skill, or install it into DIR
 ```
 
 Inside the app: `:w [name]`, `:q`, `:wq`, `:bpm 96`, `:loop 1 5`,
@@ -164,7 +167,25 @@ notes = [
 ]
 ```
 
-Time is in ticks at 960 per quarter note.
+Time is in ticks at 960 per quarter note. Hand-written files only need what
+they change: `type` is inferred from `instrument`, `preset = "Supersaw"`
+starts a track from a preset, and any instrument key you leave out keeps its
+default. `shed format` prints every key with its range, generated from the
+code, and `shed check` tells you exactly what's wrong.
+
+### Let an agent write songs
+
+shed ships an [agent skill](skills/shed/SKILL.md) covering the format, the
+check-and-render loop, and a worked example song
+([skills/shed/example.shed](skills/shed/example.shed)). Claude Code picks it
+up automatically inside this repo. To use it elsewhere:
+
+```sh
+shed skill ~/.claude/skills     # installs ~/.claude/skills/shed/
+```
+
+Then ask for "a lo-fi beat in D minor as a shed project" and it writes the
+files, runs `shed check`, and renders a WAV.
 
 ## Status
 

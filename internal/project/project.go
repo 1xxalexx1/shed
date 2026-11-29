@@ -58,8 +58,9 @@ type Loop struct {
 // Track is one lane.
 type Track struct {
 	Name     string   `toml:"name"`
-	Type     string   `toml:"type"`       // synth or drums
-	Inst     string   `toml:"instrument"` // pluck
+	Type     string   `toml:"type"`             // synth or drums
+	Inst     string   `toml:"instrument"`       // pluck
+	Preset   string   `toml:"preset,omitempty"` // starting point; the instrument block overrides it
 	VolumeDB float64  `toml:"volume_db"`
 	Pan      float64  `toml:"pan"`
 	Mute     bool     `toml:"mute"`
@@ -221,13 +222,47 @@ func Load(dir string) (*Project, error) {
 	if probe.V < 1 {
 		return nil, errors.New("project.toml: missing format_version")
 	}
-	p := &Project{}
-	md, err := toml.Decode(string(b), p)
+	p := &Project{BPM: 120, TimeSig: [2]int{4, 4}}
+	var raw struct {
+		Tracks []toml.Primitive `toml:"tracks"`
+	}
+	md, err := toml.Decode(string(b), &raw)
 	if err != nil {
 		return nil, fmt.Errorf("project.toml: %w", err)
 	}
-	if und := md.Undecoded(); len(und) > 0 {
+	full, err := toml.Decode(string(b), p)
+	if err != nil {
+		return nil, fmt.Errorf("project.toml: %w", err)
+	}
+	if und := full.Undecoded(); len(und) > 0 {
 		return nil, fmt.Errorf("project.toml: unknown keys %v", und)
+	}
+	// Decode each track again on top of its defaults (and preset), so a
+	// hand-written file only needs the values it changes.
+	for i, prim := range raw.Tracks {
+		var head Track
+		if err := md.PrimitiveDecode(prim, &head); err != nil {
+			return nil, fmt.Errorf("project.toml: track %d: %w", i+1, err)
+		}
+		t := Track{Type: head.Type, Inst: head.Inst, Preset: head.Preset}
+		if err := t.inferKind(); err != nil {
+			return nil, fmt.Errorf("project.toml: track %d %q: %w", i+1, head.Name, err)
+		}
+		t.fillDefaults()
+		if t.Preset != "" {
+			if err := t.applyPreset(t.Preset); err != nil {
+				return nil, fmt.Errorf("project.toml: track %d %q: %w", i+1, head.Name, err)
+			}
+		}
+		canon := t.Preset
+		if err := md.PrimitiveDecode(prim, &t); err != nil {
+			return nil, fmt.Errorf("project.toml: track %d: %w", i+1, err)
+		}
+		t.Preset = canon
+		if err := t.inferKind(); err != nil { // the overlay may have set an empty type
+			return nil, fmt.Errorf("project.toml: track %d %q: %w", i+1, head.Name, err)
+		}
+		p.Tracks[i] = t
 	}
 	p.Patterns = map[string]*seq.Pattern{}
 	files, _ := filepath.Glob(filepath.Join(dir, "patterns", "*.toml"))
@@ -288,6 +323,17 @@ func loadPattern(path string) (*seq.Pattern, error) {
 		pitch, err := ParseNote(n.Pitch)
 		if err != nil {
 			return nil, fmt.Errorf("%s: note %d: %w", filepath.Base(path), i+1, err)
+		}
+		if n.Vel == 0 {
+			n.Vel = 100
+		}
+		switch {
+		case n.Len <= 0:
+			return nil, fmt.Errorf("%s: note %d (%s at tick %d): len must be > 0", filepath.Base(path), i+1, n.Pitch, n.Tick)
+		case n.Vel < 1 || n.Vel > 127:
+			return nil, fmt.Errorf("%s: note %d (%s at tick %d): vel %d must be 1-127", filepath.Base(path), i+1, n.Pitch, n.Tick, n.Vel)
+		case n.Tick < 0 || n.Tick >= pf.Length:
+			return nil, fmt.Errorf("%s: note %d (%s): tick %d is outside the pattern (0 to %d)", filepath.Base(path), i+1, n.Pitch, n.Tick, pf.Length-1)
 		}
 		pat.Notes = append(pat.Notes, seq.Note{Tick: n.Tick, Len: n.Len, Pitch: pitch, Vel: n.Vel})
 	}

@@ -1,0 +1,20 @@
+format_version = 1
+name = "beat"
+length = 3840 # one bar
+swing = 0.1
+
+notes = [
+  { tick = 0, len = 240, pitch = "C2", vel = 120 },     # kick
+  { tick = 1920, len = 240, pitch = "C2", vel = 115 },
+  { tick = 2400, len = 240, pitch = "C2", vel = 90 },
+  { tick = 960, len = 240, pitch = "D2", vel = 110 },   # snare on 2 and 4
+  { tick = 2880, len = 240, pitch = "D2", vel = 110 },
+  { tick = 0, len = 120, pitch = "F#2", vel = 90 },     # closed hats on 1/8s
+  { tick = 480, len = 120, pitch = "F#2", vel = 60 },
+  { tick = 960, len = 120, pitch = "F#2", vel = 90 },
+  { tick = 1440, len = 120, pitch = "F#2", vel = 60 },
+  { tick = 1920, len = 120, pitch = "F#2", vel = 90 },
+  { tick = 2400, len = 120, pitch = "F#2", vel = 60 },
+  { tick = 2880, len = 120, pitch = "F#2", vel = 90 },
+  { tick = 3360, len = 240, pitch = "A#2", vel = 70 },  # open hat
+]

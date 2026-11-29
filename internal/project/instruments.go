@@ -3,6 +3,7 @@ package project
 import (
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/1xxalexx1/shed/internal/dsp"
 	"github.com/1xxalexx1/shed/internal/fx"
@@ -108,7 +109,7 @@ func (t *Track) SetInstrument(name string) error {
 	default:
 		return fmt.Errorf("unknown instrument %q (use pluck, pad, fm, or wave)", name)
 	}
-	t.Inst = name
+	t.Inst, t.Preset = name, ""
 	t.Pluck, t.Pad, t.FM, t.Wave = nil, nil, nil, nil
 	t.fillDefaults()
 	return nil
@@ -413,4 +414,37 @@ func Presets(instrument string) []Preset {
 		}
 	}
 	return nil
+}
+
+// inferKind fills type from instrument (or instrument from type), so a
+// hand-written track can give just one of them.
+func (t *Track) inferKind() error {
+	byInst := map[string]string{"pluck": "synth", "pad": "synth", "fm": "synth", "wave": "synth", "kit": "drums", "sampler": "sampler", "none": "audio"}
+	byType := map[string]string{"synth": "pluck", "drums": "kit", "sampler": "sampler", "audio": "none"}
+	switch {
+	case t.Inst == "" && t.Type == "":
+		return fmt.Errorf("needs an instrument (pluck, pad, fm, wave, kit, sampler) or type audio")
+	case t.Inst == "":
+		t.Inst = byType[t.Type]
+	case t.Type == "":
+		t.Type = byInst[t.Inst]
+	}
+	return nil
+}
+
+// applyPreset sets the instrument block from a named preset.
+func (t *Track) applyPreset(name string) error {
+	var names []string
+	for _, pr := range Presets(t.Inst) {
+		if strings.EqualFold(pr.Name, name) {
+			pr.Apply(t)
+			t.Preset = pr.Name
+			return nil
+		}
+		names = append(names, pr.Name)
+	}
+	if len(names) == 0 {
+		return fmt.Errorf("instrument %q has no presets", t.Inst)
+	}
+	return fmt.Errorf("unknown %s preset %q (have %s)", t.Inst, name, strings.Join(names, ", "))
 }

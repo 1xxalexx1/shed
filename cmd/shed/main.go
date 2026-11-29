@@ -29,6 +29,9 @@ Usage:
   shed NAME                          open NAME.shed, or start it as a new song
   shed render PROJECT -o OUT.wav     render to WAV without the app
   shed new NAME                      create NAME.shed/ on disk without opening it
+  shed check PROJECT                 validate a project and summarise it (for scripts and agents)
+  shed format                        print the project file format reference
+  shed skill [DIR]                   print the agent skill, or install it into DIR
   shed version
 
 Render flags:
@@ -42,6 +45,9 @@ Render flags:
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
+		if errors.Is(err, errProblems) {
+			os.Exit(1) // the report already said what
+		}
 		fmt.Fprintln(os.Stderr, "shed:", err)
 		os.Exit(1)
 	}
@@ -62,6 +68,13 @@ func run(args []string) error {
 		return cmdNew(args[1:])
 	case "render":
 		return cmdRender(args[1:])
+	case "check":
+		return cmdCheck(args[1:])
+	case "format":
+		fmt.Print(project.Reference())
+		return nil
+	case "skill":
+		return cmdSkill(args[1:])
 	}
 	if strings.HasPrefix(args[0], "-") {
 		return fmt.Errorf("unknown flag %s. Run 'shed help'", args[0])

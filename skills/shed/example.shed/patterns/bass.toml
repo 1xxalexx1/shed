@@ -1,0 +1,22 @@
+format_version = 1
+name = "bass"
+length = 15360 # four bars: A, F, C, G
+
+notes = [
+  { tick = 0, len = 900, pitch = "A1" },
+  { tick = 1440, len = 400, pitch = "A1", vel = 80 },
+  { tick = 1920, len = 900, pitch = "A1" },
+  { tick = 3360, len = 400, pitch = "A2", vel = 85 },
+  { tick = 3840, len = 900, pitch = "F1" },
+  { tick = 5280, len = 400, pitch = "F1", vel = 80 },
+  { tick = 5760, len = 900, pitch = "F1" },
+  { tick = 7200, len = 400, pitch = "F2", vel = 85 },
+  { tick = 7680, len = 900, pitch = "C2" },
+  { tick = 9120, len = 400, pitch = "C2", vel = 80 },
+  { tick = 9600, len = 900, pitch = "C2" },
+  { tick = 11040, len = 400, pitch = "C3", vel = 85 },
+  { tick = 11520, len = 900, pitch = "G1" },
+  { tick = 12960, len = 400, pitch = "G1", vel = 80 },
+  { tick = 13440, len = 900, pitch = "G1" },
+  { tick = 14880, len = 400, pitch = "B1", vel = 85 },
+]

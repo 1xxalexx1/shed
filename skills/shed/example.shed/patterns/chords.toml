@@ -1,0 +1,18 @@
+format_version = 1
+name = "chords"
+length = 15360
+
+notes = [
+  { tick = 0, len = 3840, pitch = "A3", vel = 80 },     # Am
+  { tick = 0, len = 3840, pitch = "C4", vel = 80 },
+  { tick = 0, len = 3840, pitch = "E4", vel = 80 },
+  { tick = 3840, len = 3840, pitch = "A3", vel = 80 },  # F
+  { tick = 3840, len = 3840, pitch = "C4", vel = 80 },
+  { tick = 3840, len = 3840, pitch = "F4", vel = 80 },
+  { tick = 7680, len = 3840, pitch = "G3", vel = 80 },  # C
+  { tick = 7680, len = 3840, pitch = "C4", vel = 80 },
+  { tick = 7680, len = 3840, pitch = "E4", vel = 80 },
+  { tick = 11520, len = 3840, pitch = "G3", vel = 80 }, # G
+  { tick = 11520, len = 3840, pitch = "B3", vel = 80 },
+  { tick = 11520, len = 3840, pitch = "D4", vel = 80 },
+]

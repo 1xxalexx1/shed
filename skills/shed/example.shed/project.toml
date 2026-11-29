@@ -1,0 +1,75 @@
+# A hand-written example: 8 bars in A minor (Am F C G), drums, bass, pad, lead.
+# Run:  shed check example.shed   then   shed render example.shed -o example.wav
+format_version = 1
+name = "example"
+bpm = 100
+key = "A min"
+
+[loop]
+enabled = true
+start = 0
+end = 30720 # 8 bars of 3840 ticks
+
+[[tracks]]
+name = "Drums"
+instrument = "kit"
+[tracks.kit.hat]
+level_db = -12.0
+
+[[tracks.clips]]
+start = 0
+length = 30720 # the 1-bar beat loops for 8 bars
+pattern = "beat"
+
+[[tracks]]
+name = "Bass"
+instrument = "pluck"
+preset = "Sub bass"
+volume_db = -1.0
+
+[[tracks.clips]]
+start = 0
+length = 30720 # the 4-bar line plays twice
+pattern = "bass"
+
+[[tracks]]
+name = "Pad"
+instrument = "pad"
+preset = "Warm pad"
+volume_db = -5.0
+pan = -0.2
+
+[[tracks.effects]]
+type = "reverb"
+params = { size = 0.8, mix = 0.35 }
+
+[[tracks.clips]]
+start = 0
+length = 30720
+pattern = "chords"
+
+[[tracks]]
+name = "Lead"
+instrument = "wave"
+preset = "Supersaw"
+volume_db = -7.0
+pan = 0.15
+[tracks.wave]
+cutoff = 3000.0
+
+[[tracks.effects]]
+type = "delay"
+params = { time = 0.75, feedback = 0.3, mix = 0.2 }
+
+[[tracks.effects]]
+type = "reverb"
+params = { mix = 0.2 }
+
+[[tracks.clips]]
+start = 15360 # enters at bar 5
+length = 15360
+pattern = "lead"
+
+[[master_effects]]
+type = "comp"
+params = { threshold = -14.0, ratio = 2.5, makeup = 2.0 }

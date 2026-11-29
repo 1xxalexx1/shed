@@ -24,7 +24,7 @@ drums, bass, pad, lead, effects). Copy it as a starting point.
    on problems). Fix everything it reports. Loading errors name the file, the
    note number and the key.
 3. Run `shed render song.shed -o song.wav` to hear it. Add `-stems` for one
-   WAV per track.
+   WAV per track, or `-midi` for a .mid file of the arrangement.
 4. For anything not covered here, run `shed format`. It prints the full
    reference generated from the code: every instrument key with its default
    and range, every preset, every effect parameter. Trust it over memory.

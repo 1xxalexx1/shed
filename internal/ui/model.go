@@ -97,6 +97,7 @@ type Model struct {
 	helpScroll int
 	tut        tutorial
 	lane       laneState
+	load       float32       // DSP load, smoothed
 	noteClip   []seq.Note    // piano-roll clipboard, ticks from the first note
 	clipBoard  *project.Clip // tracks-pane clipboard
 	clipKind   string        // kindOf the track it came from
@@ -155,6 +156,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		m.master = max(m.eng.TakeMasterPeak(), m.master*0.8)
+		m.load = max(m.eng.TakeLoad(), m.load*0.9)
 		m.follow()
 		return m, tick()
 	case midiMsg:
@@ -555,7 +557,7 @@ func (m Model) topBar() string {
 	if m.typing {
 		keysOn = sRec.Render(m.typingLabel()) + "  "
 	}
-	right := m.recLabel() + keysOn + tr + " " + sHead.Render(pos.String()) + " " + loop + " " + meter(m.master, 8)
+	right := m.recLabel() + keysOn + m.loadLabel() + tr + " " + sHead.Render(pos.String()) + " " + loop + " " + meter(m.master, 8)
 	gap := m.w - lipgloss.Width(left) - lipgloss.Width(right) - 2
 	return " " + left + strings.Repeat(" ", max(1, gap)) + right + " "
 }
@@ -659,4 +661,18 @@ func meter(peak float32, width int) string {
 		}
 	}
 	return b.String()
+}
+
+// loadLabel shows DSP load once it's worth knowing about.
+func (m Model) loadLabel() string {
+	pct := int(m.load*100 + 0.5)
+	switch {
+	case pct >= 90:
+		return sRec.Render(fmt.Sprintf("CPU %d%%", pct)) + "  "
+	case pct >= 60:
+		return sHead.Render(fmt.Sprintf("CPU %d%%", pct)) + "  "
+	case pct >= 25:
+		return sMuted.Render(fmt.Sprintf("CPU %d%%", pct)) + "  "
+	}
+	return ""
 }

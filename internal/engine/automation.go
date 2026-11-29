@@ -2,6 +2,7 @@ package engine
 
 import (
 	"math"
+	"time"
 
 	"github.com/1xxalexx1/shed/internal/dsp"
 )
@@ -57,3 +58,21 @@ func (t *Track) trackGains(tick int64) (float32, float32) {
 	pl, pr := dsp.PanGains(pan)
 	return float32(gain * pl * math.Sqrt2), float32(gain * pr * math.Sqrt2) // unity at centre
 }
+
+// noteLoad records how much of the block's real-time budget Process used.
+func (e *Engine) noteLoad(t0 time.Time, frames int) {
+	if frames == 0 || e.sr <= 0 {
+		return
+	}
+	used := float32(time.Since(t0).Seconds() * e.sr / float64(frames))
+	for {
+		old := e.load.Load()
+		if used <= math.Float32frombits(old) || e.load.CompareAndSwap(old, math.Float32bits(used)) {
+			return
+		}
+	}
+}
+
+// TakeLoad returns the peak DSP load (1 = all the time there was) since
+// the last call, and resets it. Safe from any goroutine.
+func (e *Engine) TakeLoad() float32 { return math.Float32frombits(e.load.Swap(0)) }

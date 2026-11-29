@@ -5,6 +5,7 @@ package engine
 import (
 	"math"
 	"sync/atomic"
+	"time"
 
 	"github.com/1xxalexx1/shed/internal/fx"
 	"github.com/1xxalexx1/shed/internal/inst"
@@ -85,6 +86,7 @@ type Engine struct {
 	posAtomic  atomic.Int64
 	playAtomic atomic.Bool
 	masterPeak atomic.Uint32
+	load       atomic.Uint32 // float32 bits: peak share of real time spent in Process
 
 	// Metronome and count-in. Clicks are added after the master bus.
 	metro       bool
@@ -248,6 +250,8 @@ func (e *Engine) MergeEvents(t *Track, ev []seq.Event, skip int64) {
 
 // Process renders len(l) frames into l and r (overwriting them).
 func (e *Engine) Process(l, r []float32) {
+	t0 := time.Now()
+	frames := len(l)
 	for {
 		c, ok := e.q.pop()
 		if !ok {
@@ -264,6 +268,7 @@ func (e *Engine) Process(l, r []float32) {
 		l, r = l[n:], r[n:]
 	}
 	e.posAtomic.Store(e.pos)
+	e.noteLoad(t0, frames)
 }
 
 func (e *Engine) block(l, r []float32) {

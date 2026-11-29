@@ -30,6 +30,7 @@ var helpArrange = helpSection{"Tracks", [][2]string{
 	{"u", "make clip unique"}, {"y / p", "copy / paste clip at cursor"}, {"[ / ]", "loop start / end"},
 	{"A", "automation lane: volume, pan"}, {"M", "mixer"}, {"I", "instrument"},
 	{"( / )", "previous / next marker"}, {":mark NAME | rm", "marker at the cursor"},
+	{":clip PATTERN", "place an existing pattern"},
 }}
 
 var helpRoll = helpSection{"Piano roll", [][2]string{

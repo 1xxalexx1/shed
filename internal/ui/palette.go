@@ -61,6 +61,7 @@ var actions = []action{
 	{group: "Track", name: "Shift whole track earlier", keys: "H", press: []string{"H"}, tracks: true},
 	{group: "Track", name: "Shift whole track later", keys: "L", press: []string{"L"}, tracks: true},
 
+	{group: "Clip", name: "Place an existing pattern…", keys: ":clip NAME", cmd: "clip ", tags: "reuse pattern insert linked"},
 	{group: "Clip", name: "Edit clip (piano roll / drums)", keys: "enter", press: []string{"enter"}, tracks: true},
 	{group: "Clip", name: "New clip", keys: "n", press: []string{"n"}, tracks: true},
 	{group: "Clip", name: "Duplicate clip", keys: "d", press: []string{"d"}, tracks: true},

@@ -8,7 +8,7 @@ import (
 )
 
 // commandNames are the : commands offered by tab completion.
-var commandNames = []string{"bpm", "countin", "export", "humanize", "inst", "import", "key", "loop", "mark", "metro", "midi", "name", "q", "q!", "quantize", "recover", "redo", "sample", "sig", "snap", "theme", "track", "transpose", "tutorial", "undo", "w", "wq"}
+var commandNames = []string{"bpm", "clip", "countin", "export", "humanize", "inst", "import", "key", "loop", "mark", "metro", "midi", "name", "q", "q!", "quantize", "recover", "redo", "sample", "sig", "snap", "theme", "track", "transpose", "tutorial", "undo", "w", "wq"}
 
 // completion is the state of an in-progress tab completion: repeated tabs
 // cycle through cands, replacing the last word of the line.
@@ -20,7 +20,7 @@ type completion struct {
 
 // candidates returns completions for the last word of line. Directory
 // candidates end in "/" and do not get a trailing space.
-func candidates(line string) (base string, word string, out []string) {
+func candidates(line string, patterns []string) (base string, word string, out []string) {
 	f := strings.Fields(line)
 	if strings.HasSuffix(line, " ") || len(f) == 0 {
 		f = append(f, "")
@@ -41,6 +41,8 @@ func candidates(line string) (base string, word string, out []string) {
 		pool = []string{"off", "on"}
 	case len(f) == 2 && f[0] == "quantize":
 		pool = []string{"1/16", "1/32", "1/4", "1/8", "off"}
+	case len(f) == 2 && f[0] == "clip":
+		pool = patterns
 	case len(f) == 2 && f[0] == "inst":
 		pool = []string{"fm", "pad", "pluck", "wave"}
 	case len(f) == 2 && f[0] == "export":
@@ -136,7 +138,12 @@ func (m *Model) tabComplete() {
 		m.cmdBuf = c.base + c.cands[c.i]
 		return
 	}
-	base, word, cands := candidates(m.cmdBuf)
+	pats := make([]string, 0, len(m.proj.Patterns))
+	for n := range m.proj.Patterns {
+		pats = append(pats, n)
+	}
+	sort.Strings(pats)
+	base, word, cands := candidates(m.cmdBuf, pats)
 	m.comp = completion{}
 	switch len(cands) {
 	case 0:

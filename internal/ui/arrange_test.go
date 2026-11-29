@@ -199,3 +199,32 @@ func TestClipCopyPaste(t *testing.T) {
 		t.Fatal("no loop marker")
 	}
 }
+
+func TestClipCommandPlacesPattern(t *testing.T) {
+	m := testModel(t, 140, 40)
+	bar := m.bar()
+	m.sel, m.acur = 2, 8*bar // Bass
+	before := len(m.proj.Tracks[2].Clips)
+	m, _ = typeCmd(m, "clip bass1")
+	tr := m.proj.Tracks[2]
+	if len(tr.Clips) != before+1 {
+		t.Fatalf("clips %d (%s)", len(tr.Clips), m.status)
+	}
+	c := tr.Clips[len(tr.Clips)-1]
+	if c.Start != 8*bar || c.Pattern != "bass1" || c.Length != m.proj.Patterns["bass1"].Len {
+		t.Fatalf("clip %+v", c)
+	}
+	m.sel, m.acur = 0, 8*bar // Drums: a melodic pattern doesn't belong there
+	m, _ = typeCmd(m, "clip bass1")
+	if !strings.Contains(m.status, "melodic") {
+		t.Fatal(m.status)
+	}
+	m, _ = typeCmd(m, "clip nope")
+	if !strings.Contains(m.status, "No pattern") {
+		t.Fatal(m.status)
+	}
+	m, _ = typeCmd(m, "clip")
+	if !strings.Contains(m.status, "beat1") {
+		t.Fatal(m.status)
+	}
+}

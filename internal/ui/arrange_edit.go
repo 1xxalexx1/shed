@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/1xxalexx1/shed/internal/dsp"
@@ -495,4 +496,50 @@ func (m *Model) markCommand(f []string) {
 	}
 	m.dirty = true
 	m.status = fmt.Sprintf("Marker %q at %s.", name, seq.TickToPos(at, m.proj.TimeSig[0]))
+}
+
+// clipCommand is :clip NAME: a linked clip of an existing pattern at the
+// cursor on the selected track.
+func (m *Model) clipCommand(f []string) {
+	if len(f) != 2 {
+		names := make([]string, 0, len(m.proj.Patterns))
+		for n := range m.proj.Patterns {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		m.status = "Usage: :clip PATTERN (tab completes). Patterns: " + strings.Join(names, ", ")
+		return
+	}
+	if m.sel >= len(m.proj.Tracks) {
+		return
+	}
+	p := m.proj.Patterns[f[1]]
+	if p == nil {
+		m.status = "No pattern called " + f[1] + ". Tab completes the names."
+		return
+	}
+	t := &m.proj.Tracks[m.sel]
+	if t.Type == "audio" {
+		m.status = "Audio tracks hold recordings, not patterns."
+		return
+	}
+	for i := range m.proj.Tracks {
+		o := &m.proj.Tracks[i]
+		for _, c := range o.Clips {
+			if c.Pattern == p.Name && kindOf(o) != kindOf(t) {
+				m.status = fmt.Sprintf("%s is used on %s tracks; put it on one of those.", p.Name, kindOf(o))
+				return
+			}
+		}
+	}
+	start := m.acur / m.bar() * m.bar()
+	if !m.fits(m.sel, start, p.Len, -1) {
+		m.status = "No room for it at the cursor: something is in the way."
+		return
+	}
+	t.Clips = append(t.Clips, project.Clip{Start: start, Length: p.Len, Pattern: p.Name})
+	m.acur = start + p.Len
+	m.dirty = true
+	m.trackChanged(m.sel)
+	m.status = fmt.Sprintf("Placed %s (linked: edits change every clip of it; u makes one unique).", p.Name)
 }

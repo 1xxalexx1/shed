@@ -140,6 +140,7 @@ func TestTabComplete(t *testing.T) {
 		want string
 	}{
 		{"tr", 1, "tra"}, // track, transpose
+		{"clip ba", 1, "clip bass1 "},
 		{"trac", 1, "track "},
 		{"track a", 1, "track add "},
 		{"track add w", 1, "track add wave "},

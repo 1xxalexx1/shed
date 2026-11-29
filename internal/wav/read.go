@@ -89,7 +89,7 @@ func Decode(r io.Reader) (*Audio, error) {
 }
 
 func decodeData(r io.Reader, size uint32, format, channels, bits uint16, rate uint32) (*Audio, error) {
-	if channels == 0 || rate == 0 || rate > 384000 {
+	if channels == 0 || channels > 32 || rate == 0 || rate > 384000 {
 		return nil, fmt.Errorf("unsupported WAV: %d channels at %d Hz", channels, rate)
 	}
 	isFloat := format == 3
@@ -105,12 +105,13 @@ func decodeData(r io.Reader, size uint32, format, channels, bits uint16, rate ui
 	if size == 0xFFFFFFFF || frames > MaxFrames {
 		frames = MaxFrames // streaming writers put a placeholder size; read until EOF
 	}
-	data := make([]byte, frames*frameBytes)
-	n, err := io.ReadFull(r, data)
-	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, io.EOF) {
+	// Read what is really there (up to the cap) instead of trusting the
+	// header's size, which can be a placeholder or a lie.
+	data, err := io.ReadAll(io.LimitReader(r, int64(frames)*int64(frameBytes)))
+	if err != nil {
 		return nil, err
 	}
-	frames = n / frameBytes
+	frames = len(data) / frameBytes
 	a := &Audio{L: make([]float32, frames), Rate: int(rate)}
 	if channels > 1 {
 		a.R = make([]float32, frames)

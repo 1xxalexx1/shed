@@ -267,6 +267,9 @@ func (f *File) decodeTrack(data []byte) ([]Track, error) {
 			if err != nil {
 				return nil, err
 			}
+			if a&0x80 != 0 || v&0x80 != 0 {
+				return nil, errors.New("bad MIDI data byte")
+			}
 			k := key{ch, int(a)}
 			switch {
 			case c&0xf0 == 0x90 && v > 0:

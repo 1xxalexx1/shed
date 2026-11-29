@@ -64,3 +64,23 @@ func TestDecodeRejectsJunk(t *testing.T) {
 		}
 	}
 }
+
+func FuzzDecode(f *testing.F) {
+	in := &File{PPQ: 96, BPM: 120, Tracks: []Track{{Name: "a", Notes: []Note{{0, 10, 60, 100, 0}, {5, 10, 36, 90, 9}}}}}
+	f.Add(in.Encode())
+	f.Add([]byte("MThd\x00\x00\x00\x06\x00\x00\x00\x01\x00\x60MTrk\x00\x00\x00\x04\x00\xff\x2f\x00"))
+	f.Fuzz(func(t *testing.T, b []byte) {
+		mf, err := Decode(b)
+		if err != nil {
+			return
+		}
+		for _, tr := range mf.Tracks {
+			for _, n := range tr.Notes {
+				if n.Len < 1 || n.Pitch < 0 || n.Pitch > 127 {
+					t.Fatalf("bad note %+v", n)
+				}
+			}
+		}
+		mf.Encode() // whatever decodes must encode
+	})
+}

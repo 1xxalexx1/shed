@@ -535,6 +535,10 @@ func (m Model) footerKeys() []string {
 		return []string{"a-;", "play notes", "z/x", "octave", "c/v", "velocity", "R", "record", "space", "play", "esc", "stop typing"}
 	case m.focus == focusEditor && m.edKind == edInst:
 		return []string{"j/k", "param", "h/l", "adjust", "H/L", "x10", "p", "presets", "a", "audition", "i", "keyboard", ":inst", "swap synth", "tab", "tracks", "^z", "undo"}
+	case m.focus == focusEditor && m.edKind == edMixer && m.mix.mode == mixPick:
+		return []string{"j/k", "choose", "enter", "add effect", "esc", "cancel"}
+	case m.focus == focusEditor && m.edKind == edMixer && m.mix.mode == mixFx:
+		return []string{"j/k", "param", "h/l", "adjust", "H/L", "x10", "0", "default", "esc", "back to strips", "space", "play"}
 	case m.focus == focusEditor && m.edKind == edMixer:
 		return []string{"h/l", "strip", "j/k", "row", "[/]", "adjust", "{/}", "more", "enter", "add/edit fx", "x", "remove fx", "m/s", "mute/solo", "tab", "tracks"}
 	case m.focus == focusEditor && m.edKind == edDrums:

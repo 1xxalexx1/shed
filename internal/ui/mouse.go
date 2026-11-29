@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/1xxalexx1/shed/internal/engine"
+	"github.com/1xxalexx1/shed/internal/fx"
 	"github.com/1xxalexx1/shed/internal/inst"
 	"github.com/1xxalexx1/shed/internal/project"
 )
@@ -233,13 +234,77 @@ func (m *Model) editorMouse(x, row, h int, press, drag bool, wheel int) {
 			}
 		}
 	case edMixer:
-		if wheel != 0 {
-			m.mixKey(map[int]string{-1: "]", 1: "["}[wheel])
-		}
+		m.mixerMouse(c, x, row, w, press, drag, wheel)
 	case edTrackPick:
 		if press && row >= 1 && row-1 < len(trackKinds) {
 			m.tp.i = row - 1
 			m.trackPickKey("enter")
+		}
+	}
+}
+
+// mixerMouse handles the mixer: c is a copy drawn at this size.
+func (m *Model) mixerMouse(c Model, x, row, w int, press, drag bool, wheel int) {
+	if wheel != 0 {
+		m.mixKey(map[int]string{-1: "]", 1: "["}[wheel])
+		return
+	}
+	switch m.mix.mode {
+	case mixPick:
+		if press && row >= 1 && row-1 < len(fx.Types()) {
+			m.mix.pick = row - 1
+			m.mixKey("enter")
+		}
+	case mixFx:
+		slot := m.mix.row - mxFx0
+		es := *m.effectsOf(m.mix.strip)
+		if slot < 0 || slot >= len(es) || row < 1 {
+			return
+		}
+		spec, _ := fx.Lookup(es[slot].Type)
+		i := row - 1
+		if i >= len(spec.Params) {
+			return
+		}
+		m.mix.param = i
+		barX, barW := 2+16+1, max(10, min(40, w-44))
+		if bx := x - barX; bx >= 0 && bx < barW && (press || drag) {
+			p := spec.Params[i]
+			v := p.Min + (float64(bx)+0.5)/float64(barW)*(p.Max-p.Min)
+			if p.Step > 0 {
+				v = math.Round(v/p.Step) * p.Step
+			}
+			es[slot].Params[p.Name] = p.Clamp(v)
+			m.pushParams(m.mix.strip, slot)
+			m.dirty = true
+		}
+	default:
+		if !press {
+			return
+		}
+		n := len(m.proj.Tracks)
+		vis := max(1, (w-stripW-1)/stripW)
+		first := 0
+		if c.mix.strip < n && c.mix.strip >= vis {
+			first = c.mix.strip - vis + 1
+		}
+		strip := -1
+		switch {
+		case x >= w-stripW:
+			strip = n
+		case x/stripW < vis && first+x/stripW < n:
+			strip = first + x/stripW
+		}
+		r := row - 2 // name and meter come first
+		if strip < 0 || r < 0 || r >= mxRows {
+			return
+		}
+		if strip == n && r != mxVol && r < mxFx0 {
+			return
+		}
+		m.mix.strip, m.mix.row = strip, r
+		if r >= mxFx0 || r == mxMute || r == mxSolo {
+			m.mixKey("enter")
 		}
 	}
 }

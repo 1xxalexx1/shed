@@ -402,6 +402,9 @@ func (m *Model) stripView(i, h int) string {
 	}
 	for s := 0; s < fx.MaxInserts; s++ {
 		txt := fmt.Sprintf("%d ·", s+1)
+		if s == len(effs) {
+			txt = fmt.Sprintf("%d + add effect", s+1)
+		}
 		if s < len(effs) {
 			spec, _ := fx.Lookup(effs[s].Type)
 			txt = fmt.Sprintf("%d %s", s+1, spec.Label)
@@ -426,12 +429,22 @@ func (m *Model) pickView(w, h int) string {
 		if i == x.pick {
 			st = sSel
 		}
-		lines = append(lines, pad("  "+st.Render(pad(spec.Label, 16)), w))
+		lines = append(lines, pad("  "+st.Render(pad(spec.Label, 16))+sMuted.Render(fxBlurb[t]), w))
 	}
 	for len(lines) < h {
 		lines = append(lines, strings.Repeat(" ", w))
 	}
 	return strings.Join(lines[:h], "\n")
+}
+
+// fxBlurb says what each effect is for, in the effect picker.
+var fxBlurb = map[string]string{
+	"eq3":    "3-band EQ: more or less bass, mids, treble",
+	"comp":   "compressor: evens out loud and quiet, adds punch",
+	"drive":  "saturation and distortion: grit, warmth, fuzz",
+	"filter": "low/high/band-pass sweep, with an LFO for wobble",
+	"delay":  "echoes in time with the song, optional ping-pong",
+	"reverb": "room and hall space; put it on pads and leads",
 }
 
 func (m *Model) stripName(i int) string {

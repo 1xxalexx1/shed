@@ -1,9 +1,12 @@
 package ui
 
 import (
+	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/1xxalexx1/shed/internal/fx"
 )
 
 func click(m Model, x, y int) Model {
@@ -81,5 +84,35 @@ func TestMouseInstSlider(t *testing.T) {
 	}
 	if len(m.hist.undo) != 1 {
 		t.Fatalf("drag made %d undo steps", len(m.hist.undo))
+	}
+}
+
+func TestMouseMixerAddEffect(t *testing.T) {
+	m := press(testModel(t, 120, 36), "M")
+	l := m.layout()
+	m = click(m, 1+stripW+3, l.edY+2+mxFx0) // Bass strip, first slot: "+ add effect"
+	if m.mix.mode != mixPick || m.mix.strip != 1 {
+		t.Fatalf("mode %v strip %d", m.mix.mode, m.mix.strip)
+	}
+	idx := -1
+	for i, ty := range fx.Types() {
+		if ty == "reverb" {
+			idx = i
+		}
+	}
+	m = click(m, 5, l.edY+1+idx)
+	if es := m.proj.Tracks[1].Effects; len(es) != 1 || es[0].Type != "reverb" || m.mix.mode != mixFx {
+		t.Fatalf("effects %+v mode %v", es, m.mix.mode)
+	}
+	// Click the far right of the first param's bar.
+	barW := max(10, min(40, m.w-2-44))
+	m = click(m, 1+2+16+1+barW-1, l.edY+1)
+	spec, _ := fx.Lookup("reverb")
+	p := spec.Params[0]
+	if v := m.proj.Tracks[1].Effects[0].Params[p.Name]; v < p.Max-(p.Max-p.Min)*0.05 {
+		t.Fatalf("%s = %v", p.Name, v)
+	}
+	if !strings.Contains(m.View(), "esc back to strips") {
+		t.Fatal("footer does not show effect keys")
 	}
 }

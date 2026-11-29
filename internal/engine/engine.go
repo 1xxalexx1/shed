@@ -6,7 +6,6 @@ import (
 	"math"
 	"sync/atomic"
 
-	"github.com/1xxalexx1/shed/internal/dsp"
 	"github.com/1xxalexx1/shed/internal/fx"
 	"github.com/1xxalexx1/shed/internal/inst"
 	"github.com/1xxalexx1/shed/internal/seq"
@@ -30,9 +29,13 @@ type Track struct {
 	Inserts []fx.Effect
 	// Audio clips play alongside the instrument (audio tracks).
 	Audio []AudioClip
+	// Automation: volume in dB on top of Gain, and pan replacing Pan.
+	VolAuto, PanAuto []AutoPoint
 
 	idx    int
-	skipOn int64 // note-ons before this frame are ignored (see MergeEvents)
+	skipOn int64   // note-ons before this frame are ignored (see MergeEvents)
+	gl, gr float32 // gains used at the end of the last block, for ramps
+	ramped bool
 	bl, br [MaxBlock]float32
 	peak   atomic.Uint32 // float32 bits, max since last read
 }
@@ -272,6 +275,7 @@ func (e *Engine) block(l, r []float32) {
 		return
 	}
 	n := len(l)
+	tick := s.Timing.FrameToTick(e.pos) // for automation; before pos moves
 	for _, t := range s.Tracks {
 		clear(t.bl[:n])
 		clear(t.br[:n])
@@ -325,7 +329,7 @@ func (e *Engine) block(l, r []float32) {
 			}
 		}
 	}
-	e.mix(l, r)
+	e.mix(l, r, tick)
 }
 
 // renderTracks renders frames [off, off+cnt) of the block, firing events that
@@ -366,7 +370,7 @@ func (e *Engine) renderTracks(off, cnt int, seqOn bool) {
 	}
 }
 
-func (e *Engine) mix(l, r []float32) {
+func (e *Engine) mix(l, r []float32, tick int64) {
 	s := e.song
 	solo := false
 	for _, t := range s.Tracks {
@@ -388,11 +392,19 @@ func (e *Engine) mix(l, r []float32) {
 			t.notePeak(0)
 			continue
 		}
-		pl, pr := dsp.PanGains(t.Pan)
-		gl := float32(t.Gain * pl * math.Sqrt2) // unity at centre
-		gr := float32(t.Gain * pr * math.Sqrt2)
+		// Ramp from the last block's gains to this block's, so fader moves
+		// and automation never click.
+		gl, gr := t.trackGains(tick)
+		if !t.ramped {
+			t.gl, t.gr, t.ramped = gl, gr, true
+		}
+		dl, dr := (gl-t.gl)/float32(n), (gr-t.gr)/float32(n)
+		cl, cr := t.gl, t.gr
+		t.gl, t.gr = gl, gr
 		for i := 0; i < n; i++ {
-			a, b := t.bl[i]*gl, t.br[i]*gr
+			cl += dl
+			cr += dr
+			a, b := t.bl[i]*cl, t.br[i]*cr
 			l[i] += a
 			r[i] += b
 			pk = max(pk, abs32(a), abs32(b))

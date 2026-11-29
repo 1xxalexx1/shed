@@ -58,11 +58,17 @@ func (m *Model) arrangeKey(k string) bool {
 	if len(m.proj.Tracks) == 0 {
 		return false
 	}
+	if m.lane.on && m.laneKey(k) {
+		return true
+	}
 	ti := m.sel
 	t := &m.proj.Tracks[ti]
 	ci := m.clipAt(ti, m.acur)
 	changed := false
 	switch k {
+	case "A":
+		m.openLane()
+		return true
 	case "left", "h":
 		m.acur = max(0, m.acur-m.zoom)
 	case "right", "l":

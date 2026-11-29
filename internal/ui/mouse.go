@@ -32,7 +32,7 @@ func (m Model) layout() layout {
 	if m.edKind == edNone {
 		return layout{arrY: 2, arrH: bodyH - 2}
 	}
-	arrH := min(max(len(m.proj.Tracks)+2, 4), (bodyH-2)/3)
+	arrH := min(max(len(m.proj.Tracks)+2+m.laneRows(), 4), (bodyH-2)/3)
 	return layout{arrY: 2, arrH: arrH, edY: arrH + 4, edH: bodyH - arrH - 4}
 }
 
@@ -111,8 +111,20 @@ func (m *Model) arrangeMouse(x, row, h int, press, double bool, wheel int) {
 		}
 		return
 	}
-	first := max(0, m.sel-(h-2))
+	first := max(0, m.sel-(h-2-m.laneRows()))
 	ti := first + row - 1
+	if m.lane.on {
+		switch selRow := m.sel - first + 1; {
+		case row == selRow+1: // the lane: just move the cursor
+			if tl >= 0 {
+				m.focus = focusArrange
+				m.acur = m.scroll + int64(tl)*m.zoom
+			}
+			return
+		case row > selRow+1:
+			ti--
+		}
+	}
 	if ti >= len(m.proj.Tracks) {
 		return
 	}

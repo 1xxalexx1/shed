@@ -104,6 +104,8 @@ type trackUpdate struct {
 	params     any          // runtime instrument params, see project.Track.RuntimeParams
 	sample     *inst.Sample // sampler tracks: the sample to play
 	audio      []engine.AudioClip
+	volAuto    []engine.AutoPoint
+	panAuto    []engine.AutoPoint
 	fx         fxSync
 }
 
@@ -168,12 +170,14 @@ func (m *Model) trackUpdate(i int) trackUpdate {
 		u.sample = m.proj.Samples[t.Sampler.File]
 	}
 	u.audio = m.proj.AudioClips(i)
+	u.volAuto, u.panAuto = m.proj.AutomationOf(i)
 	return u
 }
 
 func (u *trackUpdate) apply(e *engine.Engine) {
 	e.SetEvents(u.tr, u.ev)
 	e.SetAudio(u.tr, u.audio)
+	e.SetAutomation(u.tr, u.volAuto, u.panAuto)
 	u.tr.Gain, u.tr.Pan, u.tr.Mute, u.tr.Solo = u.gain, u.pan, u.mute, u.solo
 	u.fx.apply(&u.tr.Inserts)
 	if u.params != nil {

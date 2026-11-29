@@ -48,6 +48,11 @@ start = 0
 length = 30720
 pattern = "chords"
 
+# The pad fades in over the first two bars.
+[[tracks.automation]]
+param = "volume"
+points = [{ tick = 0, value = -30.0 }, { tick = 7680, value = 0.0 }]
+
 [[tracks]]
 name = "Lead"
 instrument = "wave"

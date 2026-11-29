@@ -73,6 +73,8 @@ type Track struct {
 	Wave     *Wave    `toml:"wave,omitempty"`
 	Effects  []Effect `toml:"effects,omitempty"`
 	Clips    []Clip   `toml:"clips"`
+	// Automation curves; see automation.go.
+	Automation []Automation `toml:"automation,omitempty"`
 }
 
 // Clip places a pattern on the timeline (ticks).
@@ -180,6 +182,9 @@ func (p *Project) Validate() error {
 		}
 		if _, err := t.RuntimeParams(); err != nil {
 			return fmt.Errorf("track %d %q: %w", i+1, t.Name, err)
+		}
+		if err := validateAutomation(t); err != nil {
+			return err
 		}
 		for _, c := range t.Clips {
 			switch {
@@ -456,6 +461,7 @@ func (p *Project) BuildSong(sr float64) (*engine.Song, error) {
 		}
 		tr := engine.NewTrack(in, p.CompileTrack(i))
 		tr.Audio = p.AudioClips(i)
+		tr.VolAuto, tr.PanAuto = p.AutomationOf(i)
 		if tr.Inserts, err = BuildEffects(t.Effects, sr, p.BPM); err != nil {
 			return nil, fmt.Errorf("track %q: %w", t.Name, err)
 		}

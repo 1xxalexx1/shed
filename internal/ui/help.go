@@ -28,7 +28,7 @@ var helpArrange = helpSection{"Tracks", [][2]string{
 	{"N", "new track"}, {"n", "new clip"}, {"d", "duplicate clip"}, {"x", "delete clip"},
 	{"t", "split clip"}, {", / .", "shorter / longer"}, {"< / >", "move clip (no alt)"},
 	{"u", "make clip unique"}, {"y / p", "copy / paste clip at cursor"}, {"[ / ]", "loop start / end"},
-	{"M", "mixer"}, {"I", "instrument"},
+	{"A", "automation lane: volume, pan"}, {"M", "mixer"}, {"I", "instrument"},
 }}
 
 var helpRoll = helpSection{"Piano roll", [][2]string{

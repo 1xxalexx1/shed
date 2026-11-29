@@ -72,6 +72,8 @@ the shell.
   with no extra software (shed reads the kernel's raw MIDI ports). They play
   the selected track, step-enter into an open editor, and record with real
   note lengths and sustain pedal. macOS MIDI isn't done yet.
+- **Automation**: `A` opens a lane under the track for volume or pan over
+  time. Move along it and raise or lower the value; points ramp smoothly.
 - **Undo/redo** (200 steps), **autosave** with recovery, vim-style `:`
   commands with tab completion (including file paths), and `?` help for
   whatever pane you're in.

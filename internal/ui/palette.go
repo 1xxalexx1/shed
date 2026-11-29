@@ -49,6 +49,7 @@ var actions = []action{
 	{group: "Track", name: "Load a WAV (sampler / audio track)…", keys: ":sample", cmd: "sample ", tags: "import audio file"},
 	{group: "Track", name: "Rename track…", keys: ":track rename", cmd: "track rename "},
 	{group: "Track", name: "Delete track", keys: ":track rm", cmd: "track rm"},
+	{group: "Track", name: "Automation (volume / pan over time)", keys: "A", press: []string{"A"}, tracks: true, tags: "fade envelope curve ramp swell"},
 	{group: "Track", name: "Mute", keys: "m", press: []string{"m"}, tracks: true},
 	{group: "Track", name: "Solo", keys: "s", press: []string{"s"}, tracks: true},
 	{group: "Track", name: "Move track up", keys: "K", press: []string{"K"}, tracks: true},

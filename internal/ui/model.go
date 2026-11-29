@@ -96,6 +96,7 @@ type Model struct {
 	cfgPath    string
 	helpScroll int
 	tut        tutorial
+	lane       laneState
 	noteClip   []seq.Note    // piano-roll clipboard, ticks from the first note
 	clipBoard  *project.Clip // tracks-pane clipboard
 	clipKind   string        // kindOf the track it came from
@@ -367,6 +368,11 @@ func (m Model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 	case "esc":
+		if m.focus == focusArrange && m.lane.on {
+			m.lane.on = false
+			m.status = "Automation lane closed."
+			return m, nil
+		}
 		if m.focus == focusEditor && m.edKind == edRoll && m.roll.sel.on {
 			m.roll.sel = rollSel{}
 			m.status = "Selection off."
@@ -522,7 +528,7 @@ func (m Model) View() string {
 		body := box(true).Width(m.w - 2).Height(bodyH - 2).Render(m.arrange(bodyH - 2))
 		return lipgloss.JoinVertical(lipgloss.Left, top, body, bottom)
 	}
-	arrH := min(max(len(m.proj.Tracks)+2, 4), (bodyH-2)/3)
+	arrH := min(max(len(m.proj.Tracks)+2+m.laneRows(), 4), (bodyH-2)/3)
 	edH := bodyH - arrH - 4
 	arr := box(m.focus == focusArrange).Width(m.w - 2).Height(arrH).Render(m.arrange(arrH))
 	ed := box(m.focus == focusEditor).Width(m.w - 2).Height(edH).Render(m.editorView(m.w-2, edH))
@@ -563,6 +569,8 @@ func (m Model) footerKeys() []string {
 		return []string{"j/k", "scroll", "?/esc", "close help", "^p", "all actions"}
 	case m.typing:
 		return []string{"a-;", "play notes", "z/x", "octave", "c/v", "velocity", "R", "record", "space", "play", "esc", "stop typing"}
+	case m.focus == focusArrange && m.lane.on:
+		return []string{"h/l", "move", "k/j", "raise/lower", "K/J", "x6", "x", "remove point", "X", "clear lane", "v", "volume/pan", "space", "play", "A/esc", "close lane"}
 	case m.focus == focusEditor && m.edKind == edInst:
 		return []string{"j/k", "param", "h/l", "adjust", "H/L", "x10", "p", "presets", "a", "audition", "i", "keyboard", ":inst", "swap synth", "tab", "tracks", "^z", "undo"}
 	case m.focus == focusEditor && m.edKind == edMixer && m.mix.mode == mixPick:

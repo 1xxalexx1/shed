@@ -219,7 +219,14 @@ func Reference() string {
 	w("  [tracks.<instrument>]     optional; give only the keys you change\n")
 	w("  [[tracks.effects]] type = \"reverb\", params = { mix = 0.3 }   (max %d)\n", fx.MaxInserts)
 	w("  [[tracks.clips]] start, length, offset (optional), pattern = \"name\"\n")
-	w("                   audio tracks: audio = \"samples/take.wav\" instead of pattern\n\n")
+	w("                   audio tracks: audio = \"samples/take.wav\" instead of pattern\n")
+	w("  [[tracks.automation]] param = \"volume\", points = [{ tick = 0, value = -12.0 }, ...]\n")
+	w("                   ticks strictly increasing; linear between points, held outside them\n")
+	for _, a := range AutoParams {
+		desc := map[string]string{"volume": "dB added to the track's volume_db", "pan": "replaces pan while set"}[a.Name]
+		w("                   %-7s %s .. %s %s  (%s)\n", a.Name, fmtNum(a.Min), fmtNum(a.Max), a.Unit, desc)
+	}
+	w("\n")
 	rs := instRanges()
 	for _, ik := range instKinds {
 		w("## Instrument %s\n\n", ik.inst)

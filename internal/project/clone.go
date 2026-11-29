@@ -10,6 +10,13 @@ func (p *Project) Clone() *Project {
 	for i, t := range p.Tracks {
 		t.Clips = append([]Clip(nil), t.Clips...)
 		t.Effects = cloneEffects(t.Effects)
+		if t.Automation != nil {
+			auto := make([]Automation, len(t.Automation))
+			for j, a := range t.Automation {
+				auto[j] = Automation{Param: a.Param, Points: append([]AutoPt(nil), a.Points...)}
+			}
+			t.Automation = auto
+		}
 		if t.Pluck != nil {
 			v := *t.Pluck
 			t.Pluck = &v

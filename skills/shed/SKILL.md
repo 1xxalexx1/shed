@@ -99,6 +99,11 @@ pattern = "bass"          # file patterns/bass.toml
 - Wavetable (`wave`) arrays `osc`, `env`, `lfo` and `mod` replace the whole
   array when given. To change one oscillator, give both entries. Single
   keys such as `cutoff`, `filter` and `glide` merge normally.
+- Automation: `[[tracks.automation]]` with `param = "volume"` (dB added to
+  the track's `volume_db`, -48..6) or `"pan"` (-1..1, replaces `pan`) and
+  `points = [{ tick = 0, value = -24.0 }, { tick = 15360, value = 0.0 }]`.
+  Points are linear in between and must have increasing ticks. Use them for
+  fade-ins, swells and builds.
 - Clips on one track must not overlap; `shed check` warns if they do.
 - Every pattern name in a clip needs a matching `patterns/NAME.toml` whose
   `name` equals the file name (`[A-Za-z0-9_-]`).

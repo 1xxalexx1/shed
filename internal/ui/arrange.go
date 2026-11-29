@@ -60,7 +60,7 @@ func (m Model) arrange(h int) string {
 	rows = append(rows, sTitle.Render(pad("TRACKS", listW))+sMuted.Render("│")+rb.String())
 
 	// Show a window of tracks that keeps the selection visible.
-	first := max(0, m.sel-(h-2))
+	first := max(0, m.sel-(h-2-m.laneRows()))
 	for i, t := range m.proj.Tracks {
 		if i < first || len(rows) >= h {
 			continue
@@ -131,6 +131,9 @@ func (m Model) arrange(h int) string {
 			cells[c] = sty[c].Render(raw[c])
 		}
 		rows = append(rows, left+sMuted.Render("│")+strings.Join(cells, ""))
+		if i == m.sel && m.lane.on && len(rows) < h {
+			rows = append(rows, m.laneRow(i, tw))
+		}
 	}
 	card := quickStart()
 	if m.edKind != edNone || h-len(rows) < len(card)+2 || tw < 60 {

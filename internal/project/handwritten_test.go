@@ -83,3 +83,37 @@ func TestHandWrittenErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestAutomationInFile(t *testing.T) {
+	dir := writeProject(t, `format_version = 1
+name = "auto"
+[[tracks]]
+name = "Pad"
+instrument = "pad"
+[[tracks.automation]]
+param = "volume"
+points = [{ tick = 0, value = -24.0 }, { tick = 3840, value = 0.0 }]
+[[tracks.clips]]
+start = 0
+length = 3840
+pattern = "a"
+`, map[string]string{"a": handPat})
+	p, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := p.BuildSong(48000)
+	if err != nil || len(s.Tracks[0].VolAuto) != 2 {
+		t.Fatalf("%v %+v", err, s.Tracks[0].VolAuto)
+	}
+	for _, bad := range []string{
+		"[[tracks.automation]]\nparam = \"cutoff\"\npoints = []\n",
+		"[[tracks.automation]]\nparam = \"pan\"\npoints = [{ tick = 10, value = 0.0 }, { tick = 5, value = 0.0 }]\n",
+		"[[tracks.automation]]\nparam = \"pan\"\npoints = [{ tick = 0, value = 3.0 }]\n",
+	} {
+		_, err := Load(writeProject(t, "format_version = 1\nname = \"x\"\n[[tracks]]\nname = \"P\"\ninstrument = \"pad\"\n"+bad, nil))
+		if err == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}

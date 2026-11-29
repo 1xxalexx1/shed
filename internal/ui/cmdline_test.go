@@ -149,3 +149,21 @@ func TestExportStemsCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestSongSettingCommands(t *testing.T) {
+	m := testModel(t, 120, 36)
+	m, _ = typeCmd(m, "sig 3")
+	m, _ = typeCmd(m, "key D dor")
+	m, _ = typeCmd(m, "name Night drive")
+	if m.proj.TimeSig[0] != 3 || m.proj.Key != "D dor" || m.proj.Name != "Night drive" {
+		t.Fatalf("%v %q %q", m.proj.TimeSig, m.proj.Key, m.proj.Name)
+	}
+	m.eng.Process(make([]float32, 64), make([]float32, 64))
+	if m.song.Beats != 3 {
+		t.Fatalf("engine beats %d", m.song.Beats)
+	}
+	m, _ = typeCmd(m, "sig 0")
+	if m.proj.TimeSig[0] != 3 {
+		t.Fatal("accepted 0 beats")
+	}
+}

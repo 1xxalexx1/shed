@@ -217,13 +217,14 @@ func (m *Model) syncEngine() {
 	for i := range p.Tracks {
 		ups[i] = m.trackUpdate(i)
 	}
-	song, loop, master := m.song, p.Loop, dsp.DbToGain(p.MasterDB)
+	song, loop, master, beats := m.song, p.Loop, dsp.DbToGain(p.MasterDB), p.TimeSig[0]
 	mfx := m.fxSyncFor(masterKey, p.MasterEffects)
 	m.send(func(e *engine.Engine) {
 		for i := range ups {
 			ups[i].apply(e)
 		}
 		song.Loop, song.LoopStart, song.LoopEnd, song.Master = loop.Enabled, loop.Start, loop.End, master
+		song.Beats = beats
 		mfx.apply(&song.MasterInserts)
 	})
 }

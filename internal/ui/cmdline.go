@@ -115,6 +115,35 @@ func (m Model) runCommand(line string) (tea.Model, tea.Cmd) {
 		m.send(func(*engine.Engine) { song.Loop, song.LoopStart, song.LoopEnd = true, ls, le })
 		m.dirty = true
 		m.status = fmt.Sprintf("Looping bars %d to %d.", a, b)
+	case "sig":
+		n, err := 0, error(nil)
+		if len(f) == 2 {
+			n, err = strconv.Atoi(strings.TrimSuffix(f[1], "/4"))
+		}
+		if len(f) != 2 || err != nil || n < 1 || n > 32 {
+			m.status = "Usage: :sig 3  (beats per bar, in quarter notes: 3/4, 4/4, 7/4...)"
+			break
+		}
+		m.proj.TimeSig[0] = n
+		m.syncEngine()
+		m.dirty = true
+		m.status = fmt.Sprintf("Time signature %d/4. Clips keep their positions in ticks.", n)
+	case "key":
+		if len(f) < 2 {
+			m.status = "Usage: :key A min  (shown in the title; doesn't change notes)"
+			break
+		}
+		m.proj.Key = strings.Join(f[1:], " ")
+		m.dirty = true
+		m.status = "Key set to " + m.proj.Key + "."
+	case "name":
+		if len(f) < 2 {
+			m.status = "Usage: :name My song  (the song's title; :w NAME saves under a new folder)"
+			break
+		}
+		m.proj.Name = strings.Join(f[1:], " ")
+		m.dirty = true
+		m.status = "Renamed to " + m.proj.Name + "."
 	case "export":
 		return m.export(f[1:])
 	case "track":

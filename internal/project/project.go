@@ -447,6 +447,7 @@ func (p *Project) BuildSong(sr float64) (*engine.Song, error) {
 		Loop:      p.Loop.Enabled,
 		LoopStart: p.Loop.Start,
 		LoopEnd:   p.Loop.End,
+		Beats:     p.TimeSig[0],
 	}
 	for i, t := range p.Tracks {
 		in, err := p.NewInstrument(&p.Tracks[i], sr)

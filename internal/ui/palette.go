@@ -30,6 +30,9 @@ var actions = []action{
 	{group: "Play", name: "Set loop start at cursor", keys: "[", press: []string{"["}, tracks: true},
 	{group: "Play", name: "Set loop end at cursor", keys: "]", press: []string{"]"}, tracks: true},
 	{group: "Play", name: "Tempo…", keys: ":bpm 120", cmd: "bpm "},
+	{group: "Play", name: "Time signature…", keys: ":sig 3", cmd: "sig ", tags: "meter waltz 3/4 beats per bar"},
+	{group: "File", name: "Song key…", keys: ":key A min", cmd: "key ", tags: "scale"},
+	{group: "File", name: "Rename song…", keys: ":name", cmd: "name ", tags: "title"},
 	{group: "Play", name: "Musical typing (play with the keyboard)", keys: "i", press: []string{"i"}, tags: "piano notes qwerty"},
 
 	{group: "Record", name: "Record into selected track", keys: "R", press: []string{"R"}, tags: "microphone mic take overdub"},
